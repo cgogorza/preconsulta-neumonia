@@ -61,3 +61,11 @@ anterior la oración apareció cortada después de "91", probablemente por un
 carácter de espacio especial que la terminal de Windows no mostró. Se
 agregaron: una regla en las instrucciones, el chequeo "Incluye los signos
 vitales declarados" y una limpieza de espacios especiales en el texto del LLM.
+
+**10. El resumen varía entre corridas, aun con temperatura 0.** Tercera
+corrida de la paciente A: pasaron todos los chequeos, incluidos los signos
+vitales, y esta vez no diagnosticó ni sugirió. Pero tampoco marcó ninguna
+inferencia ni puso la vacuna antineumocócica pendiente en "falta confirmar",
+que en la corrida anterior sí estaban. Una sola corrida no alcanza para
+evaluar: en el benchmark conviene correr cada caso varias veces (clase 5,
+"variabilidad" del LLM-as-a-judge y del modelo evaluado).
