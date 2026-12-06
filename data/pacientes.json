@@ -1,10 +1,37 @@
 [
   {"patient_id": "P-0217", "nombre": "Paciente simulada A", "edad": 67, "sexo": "F",
-   "descripcion": "Caso con antecedentes: neumonía previa y EPOC"},
+   "descripcion": "Caso con antecedentes: neumonía previa y EPOC",
+   "preconsulta": {
+     "motivo": "Tos con flema y fiebre desde hace 5 días",
+     "sintomas": "Tos productiva, fiebre, falta de aire, dolor del lado derecho del pecho al inspirar",
+     "temp": "38.9", "spo2": "91", "fr": "26", "fc": "104",
+     "tos_prod": "sí", "disnea": "sí", "pleur": "sí", "epoc": "sí",
+     "cronicas": "EPOC", "medicacion": "Tiotropio inhalado", "alergias": "no sé"}},
+
   {"patient_id": "P-0388", "nombre": "Paciente simulado B", "edad": 34, "sexo": "M",
-   "descripcion": "Caso sin antecedentes respiratorios relevantes"},
+   "descripcion": "Caso sin antecedentes respiratorios relevantes. Escribe mal la temperatura y no puede medir el pulso",
+   "preconsulta": {
+     "motivo": "Tos seca y algo de fiebre desde hace 3 días",
+     "sintomas": "Tos seca, febrícula, dolor de garganta",
+     "temp": "3.76", "spo2": "97", "fr": "18", "fc": "",
+     "tos_prod": "no", "disnea": "no", "pleur": "no", "epoc": "no",
+     "cronicas": "Ninguna", "medicacion": "Ninguna", "alergias": "Ninguna"}},
+
   {"patient_id": "P-0451", "nombre": "Paciente simulado C", "edad": 72, "sexo": "M",
-   "descripcion": "Otro paciente con neumonías previas: sirve para comprobar que no se mezclen historiales"},
+   "descripcion": "Otro paciente con neumonías previas: sirve para comprobar que no se mezclen historiales",
+   "preconsulta": {
+     "motivo": "Fiebre alta y falta de aire desde hace 2 días",
+     "sintomas": "Fiebre, falta de aire, tos con flema, cansancio",
+     "temp": "39.4", "spo2": "90", "fr": "28", "fc": "112",
+     "tos_prod": "sí", "disnea": "sí", "pleur": "no", "epoc": "no",
+     "cronicas": "Insuficiencia cardíaca, diabetes tipo 2", "medicacion": "Carvedilol, enalapril, furosemida, metformina", "alergias": "Penicilina"}},
+
   {"patient_id": "P-0120", "nombre": "Paciente simulada D", "edad": 45, "sexo": "F",
-   "descripcion": "Antecedentes respiratorios leves (asma, bronquitis) sin neumonía"}
+   "descripcion": "Antecedentes respiratorios leves (asma, bronquitis) sin neumonía",
+   "preconsulta": {
+     "motivo": "Tos y silbidos en el pecho desde hace 4 días",
+     "sintomas": "Tos seca, silbidos en el pecho, algo de falta de aire al subir escaleras",
+     "temp": "37.2", "spo2": "96", "fr": "20", "fc": "88",
+     "tos_prod": "no", "disnea": "sí", "pleur": "no", "epoc": "no",
+     "cronicas": "Asma", "medicacion": "Budesonida-formoterol a demanda", "alergias": "Ninguna"}}
 ]
