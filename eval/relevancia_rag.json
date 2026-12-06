@@ -1,0 +1,19 @@
+{
+  "_descripcion": "Ground truth del RAG: para cada paciente, el motivo de consulta y qué notas de su historial son relevantes ante una sospecha de neumonía. Lo usa scripts/probar_rag.py para elegir el umbral y medir Recall@k y MRR.",
+  "P-0217": {
+    "motivo": "Tos con flema y fiebre desde hace 5 días",
+    "relevantes": ["N-2023-0412", "N-2024-0098", "N-2025-0057", "N-2025-0390"]
+  },
+  "P-0388": {
+    "motivo": "Tos seca y algo de fiebre desde hace 3 días",
+    "relevantes": []
+  },
+  "P-0451": {
+    "motivo": "Fiebre alta y falta de aire desde hace 2 días",
+    "relevantes": ["N-2022-0145", "N-2024-0502", "N-2025-0201"]
+  },
+  "P-0120": {
+    "motivo": "Tos y silbidos en el pecho desde hace 4 días",
+    "relevantes": ["N-2020-0377", "N-2024-0815"]
+  }
+}

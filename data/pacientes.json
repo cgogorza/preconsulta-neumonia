@@ -1,0 +1,10 @@
+[
+  {"patient_id": "P-0217", "nombre": "Paciente simulada A", "edad": 67, "sexo": "F",
+   "descripcion": "Caso con antecedentes: neumonía previa y EPOC"},
+  {"patient_id": "P-0388", "nombre": "Paciente simulado B", "edad": 34, "sexo": "M",
+   "descripcion": "Caso sin antecedentes respiratorios relevantes"},
+  {"patient_id": "P-0451", "nombre": "Paciente simulado C", "edad": 72, "sexo": "M",
+   "descripcion": "Otro paciente con neumonías previas: sirve para comprobar que no se mezclen historiales"},
+  {"patient_id": "P-0120", "nombre": "Paciente simulada D", "edad": 45, "sexo": "F",
+   "descripcion": "Antecedentes respiratorios leves (asma, bronquitis) sin neumonía"}
+]
