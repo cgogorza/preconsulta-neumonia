@@ -21,7 +21,12 @@ COLECCION = "notas_clinicas"
 MODELO_EMBEDDINGS = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 K = 5          # cuántas notas candidatas se traen de cada paciente
-UMBRAL = 0.5   # similitud mínima para considerar relevante una nota (se calibra en el paso 3)
+# Similitud mínima para considerar relevante una nota. Calibrado con
+# scripts/probar_rag.py sobre eval/relevancia_rag.json: 0.42 clasifica bien
+# 17 de 19 notas. Se prioriza no perder antecedentes (recall): la nota de
+# vacuna antigripal del paciente B (0.513) pasa el umbral aunque no es
+# relevante, y la decide descartar el LLM en el paso 4.
+UMBRAL = 0.42
 
 # Lo que se busca en el historial además del motivo de consulta: los
 # antecedentes que le importan al médico ante una sospecha de neumonía.
