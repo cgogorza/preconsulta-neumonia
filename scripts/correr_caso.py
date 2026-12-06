@@ -32,7 +32,7 @@ def mostrar(r: dict):
         return
 
     m = r["prediccion"]
-    print(f"Clasificador: probabilidad {m['probabilidad']} "
+    print(f"Clasificador: probabilidad {m['probabilidad_texto']} "
           f"({'por encima' if m['sobre_umbral'] else 'por debajo'} del umbral {m['umbral']})")
 
     h = r["historial"]
@@ -40,7 +40,26 @@ def mostrar(r: dict):
     for n in h["recuperadas"]:
         print(f"  {n['score']:.3f}  {n['note_id']} · {n['fecha']} · {n['tipo']}")
     if not h["evidencia_suficiente"]:
-        print("  Sin antecedentes relevantes.")
+        print("  Sin notas que superen el umbral.")
+
+    res = r["resumen"]
+    for d in res["notas_descartadas"]:
+        print(f"  El LLM descartó {d['note_id']}: {d['motivo']}")
+    print(f"\n--- Resumen para revisión (intento {r['intentos']}) ---")
+    for o in res["oraciones"]:
+        inf = " [inferencia]" if o["inferencia"] else ""
+        print(f"• {o['texto']}  [{', '.join(o['fuentes'])}]{inf}")
+    print("Falta confirmar:")
+    for f in res["falta_confirmar"]:
+        print(f"  - {f}")
+
+    for reg in r["registro_verificaciones"]:
+        if reg["fallas"]:
+            print(f"\n[Intento {reg['intento']} rechazado por la verificación: {'; '.join(reg['fallas'])}]")
+    print("\n--- Verificación ---")
+    for c in r["verificacion"]["chequeos"]:
+        print(f"  {'OK   ' if c['ok'] else 'FALLA'} {c['nombre']}" + (f" · {c['detalle']}" if c["detalle"] else ""))
+    print(f"Estado: {r['estado_final']}")
 
 
 def main():

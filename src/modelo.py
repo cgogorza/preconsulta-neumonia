@@ -25,8 +25,16 @@ def predecir(valores: dict) -> dict:
     fila = pd.DataFrame([[np.nan if valores.get(f) is None else valores[f] for f in features]],
                         columns=features, dtype=float)
     p = float(modelo.predict_proba(fila)[0, 1])
+    # Texto con coma decimal, que es el que tiene que aparecer en el resumen.
+    if p >= 0.995:
+        texto = "mayor a 0,99"
+    elif p < 0.005:
+        texto = "menor a 0,01"
+    else:
+        texto = f"{p:.2f}".replace(".", ",")
     return {
-        "probabilidad": round(p, 2),
+        "probabilidad": round(p, 3),
+        "probabilidad_texto": texto,
         "umbral": umbral,
         "sobre_umbral": p >= umbral,
         "variables_faltantes": [f for f in features if valores.get(f) is None],
