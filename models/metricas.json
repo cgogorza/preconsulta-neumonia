@@ -1,0 +1,65 @@
+{
+  "modelo": "XGBoost",
+  "hiperparametros": {
+    "subsample": 1.0,
+    "n_estimators": 200,
+    "min_child_weight": 1,
+    "max_depth": 2,
+    "learning_rate": 0.1
+  },
+  "dataset": "data/consultas_sinteticas.csv (sintético, generado con scripts/generar_datos.py)",
+  "objetivo": "neumonía confirmada por radiografía dentro de las 72 h",
+  "features": [
+    "edad",
+    "temp",
+    "spo2",
+    "fr",
+    "fc",
+    "tos_prod",
+    "disnea",
+    "pleur",
+    "epoc"
+  ],
+  "n_train": 3849,
+  "n_test": 963,
+  "prevalencia_test": 0.285,
+  "umbral": 0.2,
+  "criterio_umbral": "el más alto con sensibilidad >= 0.85 en train (out-of-fold)",
+  "auroc_cv_train": 0.891,
+  "test": {
+    "auroc": 0.885,
+    "sensibilidad": 0.836,
+    "especificidad": 0.724,
+    "vpp": 0.547,
+    "brier": 0.116,
+    "matriz": {
+      "tp": 229,
+      "fn": 45,
+      "fp": 190,
+      "tn": 499
+    }
+  },
+  "baseline_logistica_auroc_test": 0.885,
+  "calibracion_test": [
+    {
+      "p_predicha": 0.02,
+      "frecuencia_real": 0.01
+    },
+    {
+      "p_predicha": 0.06,
+      "frecuencia_real": 0.07
+    },
+    {
+      "p_predicha": 0.15,
+      "frecuencia_real": 0.2
+    },
+    {
+      "p_predicha": 0.37,
+      "frecuencia_real": 0.32
+    },
+    {
+      "p_predicha": 0.79,
+      "frecuencia_real": 0.82
+    }
+  ]
+}

@@ -31,7 +31,7 @@ def generar(n: int = N, seed: int = SEED) -> pd.DataFrame:
 
     # --- 2. Variable objetivo -----------------------------------------------
     # El riesgo base sube con la edad y con la EPOC.
-    logit = -1.35 + 0.025 * (edad - 52) + 0.9 * epoc + rng.normal(0, 0.3, n)
+    logit = -1.05 + 0.025 * (edad - 52) + 0.9 * epoc + rng.normal(0, 0.3, n)
     neumonia = rng.random(n) < 1 / (1 + np.exp(-logit))
 
     # --- 3. Síntomas y signos, según tenga o no neumonía ---------------------
@@ -44,18 +44,18 @@ def generar(n: int = N, seed: int = SEED) -> pd.DataFrame:
     def signo(base, efecto, sd):
         return base + k * efecto * neumonia + rng.normal(0, sd, n)
 
-    temp = np.clip(signo(37.5, 1.1, 0.6), 35.5, 41.0).round(1)
-    spo2 = np.clip(signo(96.6, -4.5, 1.9) - 1.8 * epoc - 0.02 * (edad - 52), 78, 100).round()
-    fr = np.clip(signo(17, 6, 3), 10, 44).round()
-    fc = np.clip(signo(84, 16, 12), 50, 150).round()
+    temp = np.clip(signo(37.5, 0.7, 0.75), 35.5, 41.0).round(1)
+    spo2 = np.clip(signo(96.4, -2.4, 2.3) - 1.8 * epoc - 0.02 * (edad - 52), 78, 100).round()
+    fr = np.clip(signo(17, 3.2, 3.5), 10, 44).round()
+    fc = np.clip(signo(84, 8, 13), 50, 150).round()
 
     def sintoma(p_no, p_si):
         p = p_no + k * (p_si - p_no) * neumonia
         return rng.random(n) < p
 
-    tos_prod = sintoma(0.30, 0.72)
-    disnea = sintoma(0.18, 0.60) | (epoc & (rng.random(n) < 0.25))
-    pleur = sintoma(0.07, 0.40)
+    tos_prod = sintoma(0.32, 0.60)
+    disnea = sintoma(0.20, 0.45) | (epoc & (rng.random(n) < 0.25))
+    pleur = sintoma(0.08, 0.26)
 
     df = pd.DataFrame({
         "edad": edad, "sexo": sexo,
