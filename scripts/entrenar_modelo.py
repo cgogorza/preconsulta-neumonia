@@ -9,12 +9,11 @@ Pasos:
   6. Guardar el modelo y sus métricas.
 
 Uso:  python scripts/entrenar_modelo.py
-Sale: models/modelo.joblib, models/metricas.json, data/test.csv
+Sale: models/modelo_xgb.json, models/metricas.json, data/test.csv
 """
 import json
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.calibration import calibration_curve
@@ -139,8 +138,9 @@ def main():
 
     # 6. Guardar.
     (ROOT / "models").mkdir(exist_ok=True)
-    joblib.dump({"modelo": modelo, "features": FEATURES, "umbral": umbral},
-                ROOT / "models" / "modelo.joblib")
+    # Formato propio de XGBoost (JSON): se lee igual en Windows, Mac y Linux.
+    # Pickle/joblib no es portable entre computadoras ni versiones.
+    modelo.save_model(ROOT / "models" / "modelo_xgb.json")
     (ROOT / "models" / "metricas.json").write_text(
         json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     # El test (con sexo y edad) se guarda para el análisis de fairness y SHAP.
