@@ -7,6 +7,7 @@ Uso:
   python scripts/correr_caso.py --grafo                     (dibuja el grafo en Mermaid)
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -62,7 +63,20 @@ def mostrar(r: dict):
     print(f"Estado: {r['estado_final']}")
 
 
+SALIDAS = ROOT / "salidas"
+
+
+def guardar(r: dict):
+    # Cada corrida queda guardada con el texto exacto (sirve de evidencia).
+    SALIDAS.mkdir(exist_ok=True)
+    archivo = SALIDAS / f"{r['patient_id']}.json"
+    archivo.write_text(json.dumps(r, ensure_ascii=False, indent=2, default=str),
+                       encoding="utf-8", newline="\n")
+    print(f"(Guardado en salidas/{archivo.name})")
+
+
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # tildes y símbolos bien en Windows
     ap = argparse.ArgumentParser()
     ap.add_argument("patient_id", nargs="?")
     ap.add_argument("--todos", action="store_true")
@@ -77,7 +91,9 @@ def main():
     ids = list(cargar_pacientes()) if args.todos else [args.patient_id]
     datos = dict(d.split("=", 1) for d in args.dato)
     for pid in ids:
-        mostrar(app.invoke({"patient_id": pid, "datos": datos}))
+        r = app.invoke({"patient_id": pid, "datos": datos})
+        mostrar(r)
+        guardar(r)
 
 
 if __name__ == "__main__":

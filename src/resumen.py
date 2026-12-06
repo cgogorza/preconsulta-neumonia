@@ -10,6 +10,8 @@ pertinentes ante una sospecha de neumonía. Las que no, las descarta con un
 motivo (por ejemplo, una vacuna antigripal sin relación con el cuadro).
 """
 import json
+import re
+import unicodedata
 
 from pydantic import BaseModel, Field
 
@@ -59,7 +61,9 @@ Reglas:
 7. En falta_confirmar incluí TODOS los datos de "datos_faltantes", con su nombre, y lo que el médico
    debería confirmar a partir de las notas (por ejemplo, una vacuna indicada que no figura aplicada).
    Los datos faltantes van SOLO en falta_confirmar, no como oraciones del resumen.
-8. Escribí en castellano rioplatense neutro, entre 3 y 6 oraciones, sin comillas alrededor de los valores."""
+8. La oración sobre lo que declaró el paciente debe incluir TODOS los signos vitales informados, con su
+   valor y unidad (temperatura, saturación de oxígeno, frecuencia respiratoria y frecuencia cardíaca).
+9. Escribí en castellano rioplatense neutro, entre 3 y 6 oraciones, sin comillas alrededor de los valores."""
 
 
 def armar_entrada(estado: dict) -> dict:
@@ -89,4 +93,20 @@ def generar_resumen(estado: dict, correcciones: list[str] | None = None) -> dict
         mensajes.append(("human", "Tu resumen anterior no pasó la verificación. Corregí esto:\n- "
                                   + "\n- ".join(correcciones)))
     salida = llm().with_structured_output(Resumen).invoke(mensajes)
-    return salida.model_dump()
+    return limpiar(salida.model_dump())
+
+
+def _limpiar_texto(txt: str) -> str:
+    # Los LLM a veces escriben espacios especiales (fino, sin corte) o caracteres
+    # de control que la terminal de Windows muestra mal. Se pasan a espacio normal.
+    txt = "".join(" " if unicodedata.category(c) in ("Zs", "Zl", "Zp", "Cc") else c for c in txt)
+    return re.sub(r" {2,}", " ", txt).strip()
+
+
+def limpiar(resumen: dict) -> dict:
+    for o in resumen["oraciones"]:
+        o["texto"] = _limpiar_texto(o["texto"])
+    resumen["falta_confirmar"] = [_limpiar_texto(f) for f in resumen["falta_confirmar"]]
+    for d in resumen["notas_descartadas"]:
+        d["motivo"] = _limpiar_texto(d["motivo"])
+    return resumen

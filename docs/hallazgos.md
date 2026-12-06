@@ -53,3 +53,11 @@ chequeos de código dieron OK: revisan fuentes, números y faltantes, no el
 tono. Se deja sin corregir a propósito para que lo evalúe el LLM-as-a-judge
 del paso 6 (NonAdviceMetric / G-Eval), y después corregir y re-evaluar.
 Las correcciones de los hallazgos 5, 6 y 7 funcionaron en esta corrida.
+
+**9. El LLM omitió los signos vitales.** En la misma corrida, la oración de
+lo declarado por la paciente A no incluyó la saturación (91 %), la
+temperatura (38,9 °C) ni la frecuencia respiratoria (26 rpm). En la corrida
+anterior la oración apareció cortada después de "91", probablemente por un
+carácter de espacio especial que la terminal de Windows no mostró. Se
+agregaron: una regla en las instrucciones, el chequeo "Incluye los signos
+vitales declarados" y una limpieza de espacios especiales en el texto del LLM.

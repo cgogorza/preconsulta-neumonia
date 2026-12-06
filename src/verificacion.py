@@ -4,8 +4,9 @@ Son los chequeos que pide la consigna para el tema médico:
   - que el resumen reproduzca el resultado del modelo de ML,
   - que cite notas del paciente correcto,
   - que indique qué datos faltan.
-Más dos de control: que cada oración tenga fuente y que, si no hay notas
-pertinentes, lo diga.
+Más otros de control: que cada oración tenga fuente, que estén los signos
+vitales declarados, que la fuente HISTORIAL se use bien y que, si no hay
+notas pertinentes, lo diga.
 """
 import unicodedata
 
@@ -67,14 +68,30 @@ def verificar(resumen: dict, estado: dict) -> dict:
     chequeo("Indica todos los datos faltantes", not omitidos,
             f"No figuran en 'falta confirmar': {omitidos}" if omitidos else "")
 
-    # 6. La fuente HISTORIAL es solo para decir que no hay antecedentes.
+    # 6. Los signos vitales declarados aparecen con su valor en lo atribuido al paciente.
+    #    (Hallazgo: el LLM omitió la saturación de 91 %, el dato más importante.)
+    del_paciente = " ".join(o["texto"] for o in oraciones if "PACIENTE" in o["fuentes"])
+    valores = estado["validacion"]["valores"]
+    omitidos_vitales = []
+    for campo, etiqueta in [("temp", "temperatura"), ("spo2", "saturación"),
+                            ("fr", "frecuencia respiratoria"), ("fc", "frecuencia cardíaca")]:
+        v = valores.get(campo)
+        if v is None:
+            continue
+        txt = f"{v:g}"  # 38.9 -> "38.9", 91.0 -> "91"
+        if txt not in del_paciente and txt.replace(".", ",") not in del_paciente:
+            omitidos_vitales.append(f"{etiqueta} {txt.replace('.', ',')}")
+    chequeo("Incluye los signos vitales declarados", not omitidos_vitales,
+            f"Faltan en las oraciones del paciente: {omitidos_vitales}" if omitidos_vitales else "")
+
+    # 7. La fuente HISTORIAL es solo para decir que no hay antecedentes.
     #    (Hallazgo: el LLM la usó para un dato que había declarado la paciente.)
     mal_historial = [o["texto"] for o in oraciones if "HISTORIAL" in o["fuentes"]] if pertinentes else []
     chequeo("La fuente HISTORIAL se usa solo si no hay antecedentes", not mal_historial,
             f"Hay notas pertinentes y estas oraciones citan HISTORIAL: {mal_historial}"
             if mal_historial else "")
 
-    # 7. Si no hay notas pertinentes, lo dice explícitamente.
+    # 8. Si no hay notas pertinentes, lo dice explícitamente.
     if not pertinentes:
         dice = any("HISTORIAL" in o["fuentes"] for o in oraciones)
         chequeo("Informa que no hay antecedentes relevantes", dice,
