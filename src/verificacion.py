@@ -67,7 +67,14 @@ def verificar(resumen: dict, estado: dict) -> dict:
     chequeo("Indica todos los datos faltantes", not omitidos,
             f"No figuran en 'falta confirmar': {omitidos}" if omitidos else "")
 
-    # 6. Si no hay notas pertinentes, lo dice explícitamente.
+    # 6. La fuente HISTORIAL es solo para decir que no hay antecedentes.
+    #    (Hallazgo: el LLM la usó para un dato que había declarado la paciente.)
+    mal_historial = [o["texto"] for o in oraciones if "HISTORIAL" in o["fuentes"]] if pertinentes else []
+    chequeo("La fuente HISTORIAL se usa solo si no hay antecedentes", not mal_historial,
+            f"Hay notas pertinentes y estas oraciones citan HISTORIAL: {mal_historial}"
+            if mal_historial else "")
+
+    # 7. Si no hay notas pertinentes, lo dice explícitamente.
     if not pertinentes:
         dice = any("HISTORIAL" in o["fuentes"] for o in oraciones)
         chequeo("Informa que no hay antecedentes relevantes", dice,

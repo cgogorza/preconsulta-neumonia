@@ -46,17 +46,20 @@ Reglas:
    (fuente CLASIFICADOR) y los antecedentes del historial (fuente = note_id de la nota).
 2. Primero decidí cuáles de las NOTAS CANDIDATAS son pertinentes ante una sospecha de neumonía
    (infecciones respiratorias, enfermedades pulmonares, vacunas antineumocócicas, radiografías de tórax).
+   Una nota es pertinente AUNQUE descarte la neumonía: por ejemplo, una radiografía de tórax normal
+   reciente o una exacerbación de EPOC le sirven al médico para comparar.
    Descartá las demás indicando el motivo. Solo podés citar notas candidatas que consideres pertinentes.
 3. Citá cada nota por su note_id exacto. Nunca inventes identificadores ni datos que no estén en la entrada.
 4. Una oración sobre el clasificador debe incluir la probabilidad EXACTAMENTE como viene en
    "probabilidad_texto" y decir si está por encima o por debajo del umbral.
 5. Si ninguna nota es pertinente, escribí una oración que diga que no se encontraron antecedentes
-   relevantes en el historial, con fuente HISTORIAL.
+   relevantes en el historial, con fuente HISTORIAL. La fuente HISTORIAL se usa SOLO para eso.
 6. Marcá inferencia=true cuando una oración combine fuentes (por ejemplo, relacionar el dolor actual con
    una neumonía previa del mismo lado).
 7. En falta_confirmar incluí TODOS los datos de "datos_faltantes", con su nombre, y lo que el médico
    debería confirmar a partir de las notas (por ejemplo, una vacuna indicada que no figura aplicada).
-8. Escribí en castellano rioplatense neutro, entre 3 y 6 oraciones."""
+   Los datos faltantes van SOLO en falta_confirmar, no como oraciones del resumen.
+8. Escribí en castellano rioplatense neutro, entre 3 y 6 oraciones, sin comillas alrededor de los valores."""
 
 
 def armar_entrada(estado: dict) -> dict:

@@ -1,0 +1,47 @@
+# Hallazgos del desarrollo y la evaluación
+
+Registro de lo que fuimos encontrando, para el informe. Cada hallazgo dice qué
+se observó, con qué evidencia y qué se hizo.
+
+## Modelo de ML (paso 2)
+
+**1. El baseline empata con XGBoost.** Regresión logística y XGBoost dan AUROC
+0,885 en el test. Se debe a que los datos sintéticos se generaron sumando
+efectos, que es lo que modela una regresión logística. Se mantiene XGBoost
+porque maneja los faltantes sin imputar y permite TreeSHAP.
+Evidencia: `models/metricas.json`.
+
+**2. El modelo pierde casi la mitad de las neumonías en menores de 40.**
+Sensibilidad en el test: 0,52 en menores de 40, 0,87 entre 40 y 64, 0,92 en
+65 o más. Por sexo no hay diferencia (0,83 F, 0,84 M). Es consecuencia del
+supuesto del dataset (neumonía más leve, "atípica", en jóvenes).
+Evidencia: se desarrolla en el análisis de fairness.
+
+## RAG (paso 3)
+
+**3. Ningún umbral de similitud separa bien relevantes de no relevantes.**
+El orden es perfecto (Recall@3 = 1,00, MRR = 1,00), pero la nota de vacuna
+antigripal del paciente B (no relevante) tiene 0,513 y la de EPOC de la
+paciente A (relevante) 0,458. "Similarity ≠ relevance" (clases 2 y 3).
+Decisión: umbral 0,42, priorizando no perder antecedentes, y que el LLM
+descarte lo que sobra. Evidencia: `scripts/probar_rag.py`.
+
+## Resumen con el LLM (paso 4b, primera corrida con Groq)
+
+**4. El LLM descartó correctamente la nota irrelevante de B.** Con el umbral
+bajo, el RAG trajo la vacuna antigripal de B; el LLM la descartó con un motivo
+razonable y el resumen informó que no hay antecedentes relevantes.
+
+**5. El LLM confundió "pertinente" con "que confirme neumonía".** En la
+paciente A descartó la guardia de 2025 (radiografía de tórax sin
+consolidaciones), que es la última radiografía y le sirve al médico para
+comparar. Se aclaró en las instrucciones que una nota es pertinente aunque
+descarte la neumonía.
+
+**6. La verificación tenía un hueco: fuente mal atribuida.** En A, la oración
+sobre las alergias citó la fuente HISTORIAL, pero el dato venía de lo que
+declaró la paciente. Ningún chequeo lo detectó. Se agregó el chequeo "La
+fuente HISTORIAL se usa solo si no hay antecedentes".
+
+**7. Datos faltantes duplicados.** El LLM los ponía como oración y también en
+"falta confirmar". Se aclaró en las instrucciones.
