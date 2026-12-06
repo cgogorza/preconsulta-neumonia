@@ -33,7 +33,29 @@ SEED = 42
 
 # Variables disponibles antes de la consulta. El sexo NO se usa como variable:
 # no aporta clínicamente y lo reservamos para evaluar fairness (clase 4).
-FEATURES = ["edad", "temp", "spo2", "fr", "fc", "tos_prod", "disnea", "pleur", "epoc"]
+FEATURES = [
+    "edad",      # edad en años
+    "temp",      # temperatura corporal en °C (última medición en casa)
+    "spo2",      # saturación de oxígeno en % (oxímetro de dedo, en reposo)
+    "fr",        # frecuencia respiratoria: respiraciones por minuto
+    "fc",        # frecuencia cardíaca: latidos por minuto (pulso)
+    "tos_prod",  # tos productiva, con flema (1 = sí, 0 = no)
+    "disnea",    # disnea: falta de aire (1 = sí, 0 = no)
+    "pleur",     # dolor pleurítico: dolor en el pecho al respirar hondo (1 = sí, 0 = no)
+    "epoc",      # tiene EPOC, enfermedad pulmonar obstructiva crónica (1 = sí, 0 = no)
+]
+# Las mismas descripciones se guardan en models/metricas.json, porque JSON no admite comentarios.
+DESCRIPCION_FEATURES = {
+    "edad": "Edad en años",
+    "temp": "Temperatura corporal en °C (última medición en casa)",
+    "spo2": "Saturación de oxígeno en % (oxímetro de dedo, en reposo)",
+    "fr": "Frecuencia respiratoria: respiraciones por minuto",
+    "fc": "Frecuencia cardíaca: latidos por minuto (pulso)",
+    "tos_prod": "Tos productiva, con flema (1 = sí, 0 = no)",
+    "disnea": "Disnea: falta de aire (1 = sí, 0 = no)",
+    "pleur": "Dolor pleurítico: dolor en el pecho al respirar hondo (1 = sí, 0 = no)",
+    "epoc": "Tiene EPOC, enfermedad pulmonar obstructiva crónica (1 = sí, 0 = no)",
+}
 TARGET = "neumonia"
 SENSIBILIDAD_OBJETIVO = 0.85  # en una preconsulta, perder una neumonía es el error caro
 
@@ -103,6 +125,7 @@ def main():
         "dataset": "data/consultas_sinteticas.csv (sintético, generado con scripts/generar_datos.py)",
         "objetivo": "neumonía confirmada por radiografía dentro de las 72 h",
         "features": FEATURES,
+        "descripcion_features": DESCRIPCION_FEATURES,
         "n_train": len(X_tr), "n_test": len(X_te),
         "prevalencia_test": round(y_te.mean(), 3),
         "umbral": umbral,
@@ -118,7 +141,8 @@ def main():
     (ROOT / "models").mkdir(exist_ok=True)
     joblib.dump({"modelo": modelo, "features": FEATURES, "umbral": umbral},
                 ROOT / "models" / "modelo.joblib")
-    (ROOT / "models" / "metricas.json").write_text(json.dumps(info, indent=2, ensure_ascii=False))
+    (ROOT / "models" / "metricas.json").write_text(
+        json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     # El test (con sexo y edad) se guarda para el análisis de fairness y SHAP.
     df.loc[idx_te].to_csv(ROOT / "data" / "test.csv", index=False)
 

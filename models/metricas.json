@@ -20,6 +20,17 @@
     "pleur",
     "epoc"
   ],
+  "descripcion_features": {
+    "edad": "Edad en años",
+    "temp": "Temperatura corporal en °C (última medición en casa)",
+    "spo2": "Saturación de oxígeno en % (oxímetro de dedo, en reposo)",
+    "fr": "Frecuencia respiratoria: respiraciones por minuto",
+    "fc": "Frecuencia cardíaca: latidos por minuto (pulso)",
+    "tos_prod": "Tos productiva, con flema (1 = sí, 0 = no)",
+    "disnea": "Disnea: falta de aire (1 = sí, 0 = no)",
+    "pleur": "Dolor pleurítico: dolor en el pecho al respirar hondo (1 = sí, 0 = no)",
+    "epoc": "Tiene EPOC, enfermedad pulmonar obstructiva crónica (1 = sí, 0 = no)"
+  },
   "n_train": 3849,
   "n_test": 963,
   "prevalencia_test": 0.285,
