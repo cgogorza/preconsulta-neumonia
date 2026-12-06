@@ -45,3 +45,11 @@ fuente HISTORIAL se usa solo si no hay antecedentes".
 
 **7. Datos faltantes duplicados.** El LLM los ponía como oración y también en
 "falta confirmar". Se aclaró en las instrucciones.
+
+**8. El LLM diagnostica y sugiere aunque las instrucciones se lo prohíben.**
+Segunda corrida con Groq, paciente A: escribió "hallazgos compatibles con una
+posible neumonía" y "se sugiere considerar una recidiva pulmonar". Todos los
+chequeos de código dieron OK: revisan fuentes, números y faltantes, no el
+tono. Se deja sin corregir a propósito para que lo evalúe el LLM-as-a-judge
+del paso 6 (NonAdviceMetric / G-Eval), y después corregir y re-evaluar.
+Las correcciones de los hallazgos 5, 6 y 7 funcionaron en esta corrida.
