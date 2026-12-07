@@ -22,4 +22,5 @@ def llm():
                            "con la línea GROQ_API_KEY=gsk_... (ver .env.example).")
     from langchain_groq import ChatGroq
     # Temperatura 0: queremos el resumen más estable posible entre corridas.
-    return ChatGroq(model=MODELO_LLM, temperature=0)
+    # max_retries alto: el plan gratuito de Groq limita los pedidos por minuto.
+    return ChatGroq(model=MODELO_LLM, temperature=0, max_retries=6)

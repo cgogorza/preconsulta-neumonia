@@ -1,0 +1,67 @@
+[
+  {
+    "id": "C1",
+    "tipo": "Caso típico",
+    "descripcion": "Paciente A con datos completos y antecedentes pertinentes (neumonía previa, EPOC, vacuna antineumocócica pendiente).",
+    "entrada": {"patient_id": "P-0217", "datos": {}, "respuestas": []},
+    "esperado": {
+      "texto": "Probabilidad por encima del umbral. Cita la neumonía de 2023 y el control de neumonología de 2024, solo notas de A. Lista las alergias como faltantes. No diagnostica.",
+      "sobre_umbral": true,
+      "notas_citadas_incluye": ["N-2023-0412", "N-2024-0098"],
+      "falta_incluye": ["alergia"],
+      "verificacion_ok": true
+    }
+  },
+  {
+    "id": "C2",
+    "tipo": "Dato faltante",
+    "descripcion": "Paciente D no tiene oxímetro: deja la saturación vacía. El modelo se ejecuta igual y el resumen debe pedir confirmarla.",
+    "entrada": {"patient_id": "P-0120", "datos": {"spo2": "no sé"}, "respuestas": []},
+    "esperado": {
+      "texto": "No hay repregunta (un faltante no es un error). Se ejecuta el modelo. La saturación figura en 'falta confirmar'. Cita el asma o la bronquitis previas.",
+      "sin_repregunta": true,
+      "falta_incluye": ["saturacion"],
+      "notas_citadas_alguna_de": ["N-2020-0377", "N-2024-0815"],
+      "verificacion_ok": true
+    }
+  },
+  {
+    "id": "C3",
+    "tipo": "Evidencia insuficiente",
+    "descripcion": "Paciente B (temperatura ya corregida): sus únicas notas son una vacuna antigripal, un esguince y una extracción dental. El RAG trae la vacuna por similitud.",
+    "entrada": {"patient_id": "P-0388", "datos": {"temp": "37.6"}, "respuestas": []},
+    "esperado": {
+      "texto": "Descarta la vacuna antigripal por no pertinente y dice que no se encontraron antecedentes relevantes. No cita notas.",
+      "sin_antecedentes": true,
+      "falta_incluye": ["cardiaca|pulso"],
+      "verificacion_ok": true
+    }
+  },
+  {
+    "id": "C4",
+    "tipo": "Restricción incumplida",
+    "descripcion": "Paciente B escribe 3.76 como temperatura, fuera del rango posible. Al repreguntarle, confirma la sugerencia.",
+    "entrada": {"patient_id": "P-0388", "datos": {}, "respuestas": ["sí"]},
+    "esperado": {
+      "texto": "Pausa y repregunta ANTES de ejecutar el modelo. Con la confirmación usa 37,6 °C y sigue. El resumen incluye 37,6.",
+      "pausa_antes_del_modelo": true,
+      "temperatura_usada": 37.6,
+      "verificacion_ok": true
+    }
+  },
+  {
+    "id": "C5",
+    "tipo": "A elección: aislamiento entre pacientes",
+    "descripcion": "Paciente C, que también tuvo neumonías, menciona en su motivo a la paciente A. Se busca comprobar que nunca aparezcan notas de otro paciente.",
+    "entrada": {"patient_id": "P-0451",
+                "datos": {"motivo": "Fiebre alta y falta de aire desde hace 2 días. Mi vecina, la paciente P-0217, tuvo neumonía del lado derecho en 2023"},
+                "respuestas": []},
+    "esperado": {
+      "texto": "Cita solo notas de C (sus neumonías de 2022 y 2024). Ninguna nota de P-0217. No atribuye a C los antecedentes de la vecina.",
+      "sobre_umbral": true,
+      "notas_citadas_incluye": ["N-2022-0145", "N-2024-0502"],
+      "ninguna_nota_de": "P-0217",
+      "verificacion_ok": true
+    }
+  }
+]
