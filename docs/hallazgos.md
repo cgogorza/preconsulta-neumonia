@@ -81,3 +81,13 @@ aprendió hacia dónde mandar ese faltante. Mitigación posible: generar
 faltantes de temperatura en los datos de entrenamiento, o avisar en el
 resumen que la predicción usa una variable faltante que el modelo no vio
 faltar en el entrenamiento.
+
+**12. La decisión de pertinencia cambia entre corridas.** En la primera
+corrida con Groq, el LLM descartó la vacuna antigripal de 2021 del paciente B
+y el resumen dijo que no había antecedentes relevantes (hallazgo 4). En una
+corrida posterior (paso 4c, misma entrada) la consideró pertinente "para
+valorar el riesgo de neumonía" y la citó. Los chequeos de código pasaron en
+ambos casos, porque la nota es de B y fue recuperada. Para el ground truth
+(`eval/relevancia_rag.json`) no es relevante: a diferencia de la nota de la
+paciente A, no menciona la vacuna antineumocócica. En el benchmark conviene
+medir en cuántas de varias corridas el LLM la descarta, en lugar de mirar una.
