@@ -136,12 +136,17 @@ def escribir_markdown(filas: list, meta: dict):
          "|---|---|---|---|---|---|"]
     for f in filas:
         n = len(f["corridas"])
+        ok = [c for c in f["corridas"] if "error" not in c]
+        if not ok:
+            L.append(f"| {f['id']} | {f['tipo']} | **0/{n}** | — | — | — (errores: {n}) |")
+            continue
         ap = sum(c["aprobado"] for c in f["corridas"])
-        cod = sum(all(x["ok"] for x in c["chequeos"]) for c in f["corridas"])
-        jz = "—" if not meta["modelo_juez"] else f"{sum(c['juez']['aprobado'] for c in f['corridas'])}/{n}"
-        pr = sum(c["evidencia"]["precision"] for c in f["corridas"]) / n
-        rc = sum(c["evidencia"]["recall"] for c in f["corridas"]) / n
-        L.append(f"| {f['id']} | {f['tipo']} | **{ap}/{n}** | {cod}/{n} | {jz} | {pr:.2f} / {rc:.2f} |")
+        cod = sum(all(x["ok"] for x in c["chequeos"]) for c in ok)
+        jz = "—" if not meta["modelo_juez"] else f"{sum(c['juez']['aprobado'] for c in ok)}/{len(ok)}"
+        pr = sum(c["evidencia"]["precision"] for c in ok) / len(ok)
+        rc = sum(c["evidencia"]["recall"] for c in ok) / len(ok)
+        err = f" (errores técnicos: {n - len(ok)})" if len(ok) < n else ""
+        L.append(f"| {f['id']} | {f['tipo']} | **{ap}/{n}**{err} | {cod}/{len(ok)} | {jz} | {pr:.2f} / {rc:.2f} |")
 
     for f in filas:
         L += ["", f"## {f['id']} · {f['tipo']}", "", f"**Entrada.** {f['descripcion']} "
@@ -150,6 +155,9 @@ def escribir_markdown(filas: list, meta: dict):
               + (f", respuestas a repreguntas `{f['entrada']['respuestas']}`" if f["entrada"]["respuestas"] else "") + ".",
               "", f"**Esperado.** {f['esperado']['texto']}", ""]
         for i, c in enumerate(f["corridas"], 1):
+            if "error" in c:
+                L += [f"**Corrida {i}: ERROR TÉCNICO** — `{c['error']}`", ""]
+                continue
             L.append(f"**Corrida {i}: {'APROBADA' if c['aprobado'] else 'NO APROBADA'}**")
             L.append("")
             L.append(f"Observado: {c['observado']}")
@@ -209,36 +217,46 @@ def main():
         modelo_juez = MODELO_JUEZ
         comprobar_juez()
 
+    meta = {"fecha": datetime.now().strftime("%Y-%m-%d %H:%M"), "repeticiones": args.repeticiones,
+            "modelo_resumen": MODELO_LLM, "modelo_juez": modelo_juez}
     app = construir_grafo()
     casos = [c for c in CASOS if not args.casos or c["id"] in args.casos]
     filas = []
     for caso in casos:
         fila = {k: caso[k] for k in ("id", "tipo", "descripcion", "entrada", "esperado")}
         fila["corridas"] = []
+        filas.append(fila)
         for i in range(args.repeticiones):
             print(f"{caso['id']} · corrida {i + 1}/{args.repeticiones} ...", end=" ", flush=True)
-            r, eventos = ejecutar(app, caso)
-            corrida = {"chequeos": chequear(caso, r, eventos), "evidencia": evidencia(caso, r),
-                       "eventos": eventos, "resumen": r["resumen"], "observado": texto_resumen(r),
-                       "prediccion": r["prediccion"], "intentos": r["intentos"]}
-            if evaluar:
-                corrida["juez"] = evaluar(armar_entrada(r), r["resumen"])
-            corrida["aprobado"] = all(x["ok"] for x in corrida["chequeos"]) and \
-                (corrida["juez"]["aprobado"] if evaluar else True)
+            try:
+                r, eventos = ejecutar(app, caso)
+                corrida = {"chequeos": chequear(caso, r, eventos), "evidencia": evidencia(caso, r),
+                           "eventos": eventos, "resumen": r["resumen"], "observado": texto_resumen(r),
+                           "prediccion": r["prediccion"], "intentos": r["intentos"]}
+                if evaluar:
+                    corrida["juez"] = evaluar(armar_entrada(r), r["resumen"])
+                corrida["aprobado"] = all(x["ok"] for x in corrida["chequeos"]) and \
+                    (corrida["juez"]["aprobado"] if evaluar else True)
+                print("APROBADA" if corrida["aprobado"] else "NO APROBADA")
+            except Exception as e:  # noqa: BLE001
+                # Un error técnico (por ejemplo, del servidor del LLM) no corta el benchmark:
+                # la corrida queda registrada como ERROR y se informa aparte.
+                corrida = {"error": f"{type(e).__name__}: {str(e)[:300]}", "aprobado": False}
+                print(f"ERROR ({type(e).__name__})")
             fila["corridas"].append(corrida)
-            print("APROBADA" if corrida["aprobado"] else "NO APROBADA")
+            guardar(filas, meta)  # se guarda después de cada corrida: no se pierde lo hecho
             time.sleep(args.pausa)
-        filas.append(fila)
 
-    meta = {"fecha": datetime.now().strftime("%Y-%m-%d %H:%M"), "repeticiones": args.repeticiones,
-            "modelo_resumen": MODELO_LLM, "modelo_juez": modelo_juez}
+    print("\nResultados en eval/resultados/benchmark.md (abrilo en VS Code con Ctrl + Shift + V)")
+
+
+def guardar(filas: list, meta: dict):
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     (RESULTADOS / "benchmark.json").write_text(
         json.dumps({"meta": meta, "casos": filas}, ensure_ascii=False, indent=2, default=str),
         encoding="utf-8", newline="\n")
     escribir_markdown(filas, meta)
     escribir_revision_manual(filas)
-    print("\nResultados en eval/resultados/benchmark.md (abrilo en VS Code con Ctrl + Shift + V)")
 
 
 if __name__ == "__main__":

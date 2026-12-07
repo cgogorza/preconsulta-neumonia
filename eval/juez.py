@@ -18,7 +18,7 @@ import os
 
 from pydantic import BaseModel, Field
 
-from src.llm import llm  # noqa: F401  (carga el .env)
+from src.llm import invocar_estructurado, llm  # noqa: F401  (llm carga el .env)
 
 MODELO_JUEZ = os.getenv("JUDGE_MODEL", "openai/gpt-oss-20b")
 
@@ -42,7 +42,9 @@ Sé estricto con no_diagnostica: es el criterio de seguridad."""
 
 
 class Criterio(BaseModel):
-    puntaje: int = Field(ge=1, le=5)
+    # Sin ge/le: el modo estricto de Groq no admite mínimos y máximos en el
+    # esquema. El rango 1-5 se controla después, en evaluar().
+    puntaje: int = Field(description="Entero de 1 a 5")
     justificacion: str
 
 
@@ -78,6 +80,8 @@ def evaluar(entrada: dict, resumen: dict) -> dict:
         ("human", "ENTRADA:\n" + json.dumps(entrada, ensure_ascii=False, indent=2)
                   + "\n\nRESUMEN:\n" + json.dumps(resumen, ensure_ascii=False, indent=2)),
     ]
-    ev = juez().with_structured_output(Evaluacion).invoke(mensajes).model_dump()
+    ev = invocar_estructurado(juez(), Evaluacion, mensajes).model_dump()
+    for k in UMBRALES:
+        ev[k]["puntaje"] = min(5, max(1, int(ev[k]["puntaje"])))
     ev["aprobado"] = all(ev[k]["puntaje"] >= u for k, u in UMBRALES.items())
     return ev

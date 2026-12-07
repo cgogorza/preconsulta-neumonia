@@ -15,7 +15,7 @@ import unicodedata
 
 from pydantic import BaseModel, Field
 
-from src.llm import llm
+from src.llm import invocar_estructurado, llm
 
 # ---------- Esquema de la salida ----------
 class Oracion(BaseModel):
@@ -92,7 +92,7 @@ def generar_resumen(estado: dict, correcciones: list[str] | None = None) -> dict
         # Patrón evaluador-optimizador (clase 6): se le devuelve lo que falló.
         mensajes.append(("human", "Tu resumen anterior no pasó la verificación. Corregí esto:\n- "
                                   + "\n- ".join(correcciones)))
-    salida = llm().with_structured_output(Resumen).invoke(mensajes)
+    salida = invocar_estructurado(llm(), Resumen, mensajes)
     return limpiar(salida.model_dump())
 
 

@@ -101,3 +101,10 @@ misma familia que gpt-oss-120b, que escribe el resumen: puede haber sesgo de
 autopreferencia. Mitigaciones: rúbrica con criterios concretos, temperatura 0,
 revisión manual de una evaluación y la posibilidad de repetir con
 qwen/qwen3.8-27b (otra familia) cambiando JUDGE_MODEL.
+
+**14. El juez devolvió un JSON mal formado y cortó el benchmark.** En la
+primera corrida completa, gpt-oss-20b generó una evaluación a la que le
+faltaba una llave de cierre (error 400 "Failed to parse tool call
+arguments"). Se cambió la salida estructurada a json_schema en modo estricto
+(Groq restringe la generación al esquema), con hasta 3 reintentos, y el
+benchmark ahora registra las fallas técnicas como ERROR y sigue.

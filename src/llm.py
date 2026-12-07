@@ -24,3 +24,21 @@ def llm():
     # Temperatura 0: queremos el resumen más estable posible entre corridas.
     # max_retries alto: el plan gratuito de Groq limita los pedidos por minuto.
     return ChatGroq(model=MODELO_LLM, temperature=0, max_retries=6)
+
+
+def invocar_estructurado(modelo_chat, esquema, mensajes, intentos: int = 3):
+    """Pide una salida estructurada (Pydantic) de forma robusta.
+
+    - method="json_schema" con strict=True: Groq restringe la generación para
+      que el JSON respete el esquema (evita JSON mal cerrado, que pasó con el
+      modo por "tool calling": hallazgo 14).
+    - Si igual falla (límite de pedidos, error del servidor), reintenta.
+    """
+    ultimo_error = None
+    for _ in range(intentos):
+        try:
+            return modelo_chat.with_structured_output(
+                esquema, method="json_schema", strict=True).invoke(mensajes)
+        except Exception as e:  # noqa: BLE001
+            ultimo_error = e
+    raise ultimo_error
