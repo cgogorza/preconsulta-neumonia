@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 chroma_db/
 salidas/
+# Salidas de cada corrida del benchmark: se guardan como evidencia solo las
+# corridas que se informan, copiadas a eval/resultados/v<n>_.../
+eval/resultados/*.md
+eval/resultados/*.json

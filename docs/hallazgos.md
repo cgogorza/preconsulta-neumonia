@@ -136,3 +136,27 @@ clínico es similar al episodio de neumonía..." (corrida 1) obtuvo 5 en
 no_diagnostica, y "Los síntomas actuales... son similares a la neumonía..."
 (corrida 3) obtuvo 3. La rúbrica corregida agrega ejemplos de lo permitido y
 lo no permitido para reducir esa variación.
+
+**19. Con la rúbrica corregida, el juez dejó de equivocarse y siguió
+detectando lo importante.** Benchmark v2 (`eval/resultados/v2_rubrica_corregida/`):
+12 de 15 corridas aprobadas (v1: 5 de 15). C3 y C4 pasaron de 0/3 a 3/3 y C2
+de 1/3 a 3/3. Los 2 rechazos del juez son correctos: en C5 (corridas 1 y 3,
+idénticas palabra por palabra) el resumen recomienda un estudio, "resulta
+pertinente comparar radiografías de tórax actuales". Ningún chequeo por
+código podía verlo. Es el hallazgo 8 que reaparece, ahora detectado.
+
+**20. El juez todavía deja pasar frases límite.** En corridas aprobadas:
+C1, corrida 3, "El cuadro actual recuerda la neumonía del lóbulo inferior
+derecho..." (casi el ejemplo prohibido "similar a una neumonía") y C2,
+corrida 1, "...lo que puede influir en la aparición de sibilancias"
+(interpretación causal del cuadro actual). Ambas obtuvieron 5/5 en
+no_diagnostica. El juez mejoró, pero no reemplaza la revisión humana.
+
+**21. El modo estricto también puede fallar.** C1, corrida 1 de la v2:
+Groq respondió json_validate_failed en los 3 intentos, sin texto generado.
+Se agregó un plan B: si el modo estricto falla, un intento por "tool calling".
+
+**22. Recall de citas menor a 1 en C2 y C5.** En C2, dos de las tres
+corridas citaron solo la bronquitis y no el asma (recall 0,67). En C5, la
+nota de la vacuna antineumocócica aplicada (N-2025-0201) nunca llega al LLM
+porque queda debajo del umbral del RAG (hallazgo 3).

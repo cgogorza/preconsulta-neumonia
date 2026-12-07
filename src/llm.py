@@ -41,4 +41,9 @@ def invocar_estructurado(modelo_chat, esquema, mensajes, intentos: int = 3):
                 esquema, method="json_schema", strict=True).invoke(mensajes)
         except Exception as e:  # noqa: BLE001
             ultimo_error = e
-    raise ultimo_error
+    # Plan B: a veces el modo estricto falla siempre con la misma entrada
+    # (json_validate_failed, hallazgo 21). Se intenta una vez por "tool calling".
+    try:
+        return modelo_chat.with_structured_output(esquema).invoke(mensajes)
+    except Exception:  # noqa: BLE001
+        raise ultimo_error from None
