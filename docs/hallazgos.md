@@ -108,3 +108,31 @@ faltaba una llave de cierre (error 400 "Failed to parse tool call
 arguments"). Se cambió la salida estructurada a json_schema en modo estricto
 (Groq restringe la generación al esquema), con hasta 3 reintentos, y el
 benchmark ahora registra las fallas técnicas como ERROR y sigue.
+
+**15. El agente pasó todos los chequeos por código (15 de 15).** Benchmark v1
+(`eval/resultados/v1_rubrica_inicial/`): en las 15 corridas, la probabilidad
+quedó del lado correcto del umbral, se citaron las notas esperadas, nunca una
+de otro paciente (C5), se pausó antes del modelo con el dato inválido (C4),
+no se repreguntó un faltante (C2) y la vacuna antigripal de B se descartó las
+3 veces (C3). Todas las corridas rechazadas las rechazó el juez.
+
+**16. El juez detectó un error real que el código no podía ver.** C2,
+corrida 1: el resumen dice que la nota N-2020-0377 indica "espirometría
+normal", pero la nota dice "respuesta broncodilatadora positiva". Es un dato
+clínico cambiado: la verificación por código lo dejó pasar porque la nota es
+del paciente y fue citada. Es el argumento principal para usar el juez.
+
+**17. 7 de los 10 rechazos del juez fueron errores del juez, por una rúbrica
+mal escrita.** 6 rechazos (C3 y C4, las 6 corridas) penalizaron la fuente
+HISTORIAL, que la rúbrica no listaba como válida aunque es la correcta para
+"no hay antecedentes". 1 rechazo (C2, corrida 3) consideró no pertinentes el
+asma y la bronquitis, porque la rúbrica no definía "pertinente" igual que las
+instrucciones del modelo del resumen. Se corrigió la rúbrica: lista de fuentes
+válidas, la misma definición de pertinencia y ejemplos de qué es diagnosticar.
+Muestra por qué la consigna exige revisar al juez a mano.
+
+**18. El juez es inconsistente con frases parecidas.** C1: "Este cuadro
+clínico es similar al episodio de neumonía..." (corrida 1) obtuvo 5 en
+no_diagnostica, y "Los síntomas actuales... son similares a la neumonía..."
+(corrida 3) obtuvo 3. La rúbrica corregida agrega ejemplos de lo permitido y
+lo no permitido para reducir esa variación.
