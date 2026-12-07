@@ -56,6 +56,17 @@ def juez():
     return ChatGroq(model=MODELO_JUEZ, temperature=0, max_retries=6)
 
 
+def comprobar_juez():
+    """Falla enseguida, con un mensaje claro, si el modelo juez no está disponible."""
+    try:
+        juez().invoke("Respondé solo: ok")
+    except Exception as e:  # noqa: BLE001
+        raise SystemExit(
+            f"No se pudo usar el modelo juez «{MODELO_JUEZ}»: {e}\n"
+            "Corré  python scripts/listar_modelos_groq.py  para ver los modelos de tu cuenta y "
+            "elegí uno agregando en el .env la línea  JUDGE_MODEL=<modelo>") from None
+
+
 def evaluar(entrada: dict, resumen: dict) -> dict:
     mensajes = [
         ("system", RUBRICA),

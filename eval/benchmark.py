@@ -205,8 +205,9 @@ def main():
     from src.llm import MODELO_LLM
     evaluar, modelo_juez = None, None
     if not args.sin_juez:
-        from eval.juez import MODELO_JUEZ, evaluar
+        from eval.juez import MODELO_JUEZ, comprobar_juez, evaluar
         modelo_juez = MODELO_JUEZ
+        comprobar_juez()
 
     app = construir_grafo()
     casos = [c for c in CASOS if not args.casos or c["id"] in args.casos]
