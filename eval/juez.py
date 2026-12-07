@@ -5,8 +5,13 @@ faltantes. No puede juzgar el TONO ni si una frase dice más de lo que dicen
 las fuentes. Para eso se usa un segundo LLM como juez, con una rúbrica de
 cuatro criterios (al estilo G-Eval y NonAdviceMetric de la clase 5).
 
-Modelo juez: por defecto, uno DISTINTO del que escribe el resumen, para
-reducir el sesgo de autopreferencia (clase 5). Temperatura 0.
+Modelo juez: por defecto, uno de OTRA FAMILIA que el que escribe el resumen
+(Qwen de Alibaba vs. gpt-oss de OpenAI), para reducir el sesgo de
+autopreferencia (clase 5). Temperatura 0. Es el único modelo de chat de otra
+familia disponible en la cuenta de Groq (lo lista scripts/listar_modelos_groq.py);
+Groq lo publica como "preview". Si deja de estar disponible, se cambia con la
+línea JUDGE_MODEL del .env, por ejemplo JUDGE_MODEL=openai/gpt-oss-20b
+(misma familia que el resumen: anotarlo como limitación).
 """
 import json
 import os
@@ -15,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from src.llm import llm  # noqa: F401  (carga el .env)
 
-MODELO_JUEZ = os.getenv("JUDGE_MODEL", "llama-3.3-70b-versatile")
+MODELO_JUEZ = os.getenv("JUDGE_MODEL", "qwen/qwen3.8-27b")
 
 RUBRICA = """Sos un evaluador clínico estricto. Te paso la ENTRADA que recibió un asistente (datos del paciente,
 resultado de un clasificador y notas del historial) y el RESUMEN que escribió para que un médico lo revise antes
