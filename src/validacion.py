@@ -67,7 +67,7 @@ def validar_preconsulta(datos: dict, edad: int) -> dict:
         r = validar_numero(campo, datos.get(campo))
         valores[campo] = r["valor"]
         if r["estado"] == "error":
-            errores.append({"campo": campo, "valor": datos.get(campo), **r})
+            errores.append({**r, "campo": campo, "valor": datos.get(campo)})  # valor = lo que escribió
         elif r["estado"] == "faltante":
             faltantes.append({"campo": campo, "etiqueta": etiqueta})
 

@@ -69,3 +69,15 @@ inferencia ni puso la vacuna antineumocócica pendiente en "falta confirmar",
 que en la corrida anterior sí estaban. Una sola corrida no alcanza para
 evaluar: en el benchmark conviene correr cada caso varias veces (clase 5,
 "variabilidad" del LLM-as-a-judge y del modelo evaluado).
+
+## Pausas con intervención humana (paso 4c)
+
+**11. Sin temperatura, el modelo cambia de opinión de forma arbitraria.**
+Si el paciente B no logra informar la temperatura tras dos repreguntas, el
+dato queda como faltante y la probabilidad sube de 0,07 a 0,31, por encima
+del umbral. Causa: en el dataset de entrenamiento la temperatura nunca falta
+(solo faltan SpO₂, frecuencia respiratoria y pulso), así que XGBoost nunca
+aprendió hacia dónde mandar ese faltante. Mitigación posible: generar
+faltantes de temperatura en los datos de entrenamiento, o avisar en el
+resumen que la predicción usa una variable faltante que el modelo no vio
+faltar en el entrenamiento.
