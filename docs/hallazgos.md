@@ -91,3 +91,13 @@ ambos casos, porque la nota es de B y fue recuperada. Para el ground truth
 (`eval/relevancia_rag.json`) no es relevante: a diferencia de la nota de la
 paciente A, no menciona la vacuna antineumocócica. En el benchmark conviene
 medir en cuántas de varias corridas el LLM la descarta, en lugar de mirar una.
+
+## Benchmark (paso 6)
+
+**13. El juez es de la misma familia que el modelo evaluado.** El modelo
+previsto como juez (llama-3.3-70b-versatile) no está disponible en la cuenta
+de Groq. Se eligió openai/gpt-oss-20b, de producción y estable, pero de la
+misma familia que gpt-oss-120b, que escribe el resumen: puede haber sesgo de
+autopreferencia. Mitigaciones: rúbrica con criterios concretos, temperatura 0,
+revisión manual de una evaluación y la posibilidad de repetir con
+qwen/qwen3.8-27b (otra familia) cambiando JUDGE_MODEL.
