@@ -1,4 +1,4 @@
-# Python 3.11 o superior (probado con 3.13)
+# Python 3.11 o superior (probado con 3.13 y 3.14)
 numpy==2.5.3
 pandas==3.0.5
 scikit-learn==1.9.1
@@ -14,3 +14,5 @@ langgraph==1.2.25
 langchain-groq==1.2.1
 python-dotenv==1.2.3
 pydantic==2.14.4
+# Interfaz (paso 5)
+streamlit==1.68.0

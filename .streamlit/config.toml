@@ -1,0 +1,10 @@
+# Colores del prototipo de la cátedra.
+[theme]
+base = "light"
+primaryColor = "#1F5F8B"
+backgroundColor = "#F5F7F8"
+secondaryBackgroundColor = "#EEF2F4"
+textColor = "#18222B"
+
+[browser]
+gatherUsageStats = false

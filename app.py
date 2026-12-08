@@ -1,0 +1,387 @@
+"""Paso 5 · Interfaz en Streamlit para probar el flujo completo.
+
+Usa el mismo grafo de LangGraph que scripts/correr_caso.py y eval/benchmark.py:
+no hay nada simulado. Las pausas del agente (repregunta al paciente y revisión
+del médico) se muestran como formularios y botones.
+
+Pantallas (siguen el prototipo de la cátedra):
+  - Paciente:  completa la preconsulta y responde las repreguntas.
+  - Médico:    revisa el resumen, su evidencia y lo marca como revisado.
+  - Cómo se generó: la traza del flujo (entradas, verificación, reintentos).
+
+Uso:  streamlit run app.py      (en Windows: py -m streamlit run app.py)
+"""
+import html
+import json
+import sys
+import uuid
+from pathlib import Path
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+from langgraph.types import Command  # noqa: E402
+
+from src.agente import DECISIONES_MEDICO, MAX_INTENTOS, MAX_REPREGUNTAS, cargar_pacientes, construir_grafo  # noqa: E402
+from src.resumen import INSTRUCCIONES, armar_entrada  # noqa: E402
+from src.validacion import NUMERICOS, SI_NO  # noqa: E402
+
+st.set_page_config(page_title="Preconsulta · neumonía", page_icon="🩺", layout="wide")
+
+# ---------- Estilo: el mismo código de colores por fuente que el prototipo ----------
+st.html("""<style>
+.chip{font:500 12px/1 ui-monospace,Menlo,Consolas,monospace;padding:3px 7px;border-radius:5px;white-space:nowrap;margin-left:3px}
+.c-pac{color:#9A6400;background:#9A640020} .c-cla{color:#6B45A8;background:#6B45A820} .c-his{color:#1B7A6A;background:#1B7A6A20}
+.inf{font-size:12px;color:#9A6400;font-style:italic;margin-left:6px}
+.fuente{font-weight:600;font-size:14px} .f-pac{color:#9A6400} .f-cla{color:#6B45A8} .f-his{color:#1B7A6A}
+.sent{font-size:16px;line-height:1.6;margin:0 0 10px 0}
+.gauge{position:relative;height:8px;border-radius:4px;background:#E5EAEE;margin:14px 0 4px}
+.gauge .marca{position:absolute;top:-4px;width:3px;height:16px;background:#18222B;border-radius:1px}
+.gauge .umbral{position:absolute;top:-4px;height:16px;border-left:2px dashed #5E6B76}
+.escala{display:flex;justify-content:space-between;font-size:11px;color:#5E6B76}
+.nota{border:1px solid #DCE2E6;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.nota b{color:#1B7A6A;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:500}
+.nota small{color:#5E6B76}
+</style>""")
+
+ETIQUETA_SI_NO = ["sí", "no", "no sé"]
+
+
+# ---------- Recursos compartidos ----------
+@st.cache_resource
+def grafo():
+    # Un solo grafo (con su checkpointer) para toda la app: cada preconsulta
+    # tiene su propio thread_id, así que no se mezclan entre sí.
+    return construir_grafo()
+
+
+@st.cache_data
+def metricas():
+    return json.loads((ROOT / "models" / "metricas.json").read_text(encoding="utf-8"))
+
+
+PACIENTES = cargar_pacientes()
+ss = st.session_state
+ss.setdefault("casos", {})  # patient_id -> {"config", "r", "error"}
+
+
+def pedido(r: dict | None):
+    """Lo que el flujo pausado está esperando (o None si no está pausado)."""
+    if r and r.get("__interrupt__"):
+        return r["__interrupt__"][0].value
+    return None
+
+
+def etapa(pid: str) -> str:
+    caso = ss.casos.get(pid)
+    if not caso or not caso.get("r"):
+        return "sin_enviar"
+    p = pedido(caso["r"])
+    if p:
+        return p["tipo"]  # "repregunta" o "revision"
+    return "terminado"
+
+
+def ejecutar(pid: str, entrada):
+    """Arranca o retoma el flujo y guarda el resultado en la sesión."""
+    caso = ss.casos.setdefault(pid, {})
+    if "config" not in caso or not isinstance(entrada, Command):
+        caso["config"] = {"configurable": {"thread_id": f"app-{pid}-{uuid.uuid4().hex[:8]}"}}
+    caso["error"] = None
+    with st.spinner("Procesando: valido los datos, ejecuto el modelo, busco antecedentes y genero el resumen…"):
+        try:
+            caso["r"] = grafo().invoke(entrada, caso["config"])
+        except Exception as e:  # noqa: BLE001
+            caso["error"] = f"{type(e).__name__}: {e}"
+
+
+# ---------- Piezas de presentación ----------
+def chip(fuente: str) -> str:
+    if fuente == "PACIENTE":
+        return '<span class="chip c-pac">Paciente</span>'
+    if fuente == "CLASIFICADOR":
+        return '<span class="chip c-cla">Clasificador</span>'
+    if fuente == "HISTORIAL":
+        return '<span class="chip c-his">Historial: sin antecedentes</span>'
+    return f'<span class="chip c-his">{html.escape(fuente)}</span>'
+
+
+def oracion(o: dict) -> str:
+    inf = '<span class="inf">inferencia</span>' if o["inferencia"] else ""
+    return f'<p class="sent">{html.escape(o["texto"])} {"".join(chip(f) for f in o["fuentes"])}{inf}</p>'
+
+
+def barra(p: float, umbral: float) -> str:
+    return (f'<div class="gauge"><span class="umbral" style="left:{umbral * 100:.1f}%"></span>'
+            f'<span class="marca" style="left:calc({p * 100:.1f}% - 1px)"></span></div>'
+            f'<div class="escala"><span>0</span><span>umbral {str(umbral).replace(".", ",")}</span><span>1</span></div>')
+
+
+def tarjeta_nota(n: dict, extra: str = "") -> str:
+    return (f'<div class="nota"><b>{n["note_id"]}</b> <small>· {n["fecha"]} · {html.escape(n["tipo"])}{extra}</small>'
+            f'<br>{html.escape(n["texto"])}</div>')
+
+
+# ---------- Barra lateral ----------
+with st.sidebar:
+    st.markdown("### 🩺 Preconsulta")
+    st.caption("Asistente previo a la consulta · neumonía\n\nPrototipo académico con historias clínicas **simuladas**.")
+    pid = st.selectbox("Paciente", list(PACIENTES),
+                       format_func=lambda k: f"{PACIENTES[k]['nombre']} ({k})")
+    st.caption(PACIENTES[pid]["descripcion"])
+    pantalla = st.radio("Pantalla", ["Paciente", "Médico", "Cómo se generó"])
+    st.divider()
+    st.markdown("**Para probar**")
+    st.caption("✅ Caso exitoso: **Paciente simulada A**, enviar el formulario tal cual.\n\n"
+               "⚠️ Caso problemático: **Paciente simulado B**, que escribe 3.76 °C: el flujo se pausa "
+               "y repregunta antes de ejecutar el modelo.")
+    if st.button("Empezar de nuevo con este paciente", width="stretch"):
+        ss.casos.pop(pid, None)
+        st.rerun()
+
+paciente = PACIENTES[pid]
+caso = ss.casos.get(pid, {})
+r = caso.get("r")
+if caso.get("error"):
+    st.error(f"Ocurrió un error al ejecutar el flujo: {caso['error']}\n\n"
+             "Revisá que el archivo .env tenga GROQ_API_KEY y que haya conexión a internet.")
+
+
+# ======================================================================
+# PACIENTE
+# ======================================================================
+def pantalla_paciente():
+    st.header("Antes de tu consulta")
+    et = etapa(pid)
+
+    if et == "sin_enviar":
+        st.write("Completá lo que puedas. **Si no tenés un dato, dejalo vacío o escribí «no sé»**: "
+                 "es mejor que adivinar.")
+        d = paciente["preconsulta"]
+        with st.form("preconsulta"):
+            st.subheader("Qué te pasa")
+            datos = {"motivo": st.text_area("Contanos con tus palabras", d["motivo"], height=80),
+                     "sintomas": st.text_input("Síntomas", d["sintomas"])}
+            cols = st.columns(4)
+            for col, (campo, etiqueta) in zip(cols, SI_NO.items()):
+                actual = d.get(campo, "no sé")
+                datos[campo] = col.radio(etiqueta, ETIQUETA_SI_NO, horizontal=True,
+                                         index=ETIQUETA_SI_NO.index(actual) if actual in ETIQUETA_SI_NO else 2)
+            st.subheader("Mediciones en casa")
+            ayudas = {"temp": "Última medición", "spo2": "Oxímetro de dedo, en reposo",
+                      "fr": "Contá 30 s y multiplicá por 2", "fc": "Contá 30 s y multiplicá por 2"}
+            cols = st.columns(4)
+            for col, (campo, (etiqueta, unidad, *_)) in zip(cols, NUMERICOS.items()):
+                datos[campo] = col.text_input(f"{etiqueta} ({unidad})", d.get(campo, ""), help=ayudas[campo])
+            st.subheader("Tu salud en general")
+            c1, c2, c3 = st.columns(3)
+            datos["cronicas"] = c1.text_input("Enfermedades crónicas", d["cronicas"])
+            datos["medicacion"] = c2.text_input("Medicación habitual", d["medicacion"])
+            datos["alergias"] = c3.text_input("Alergias a medicamentos", d["alergias"], help="Si no sabés, escribí «no sé»")
+            enviado = st.form_submit_button("Enviar al equipo médico", type="primary")
+        st.caption("Los datos vienen precargados con el caso de demostración: podés cambiarlos.")
+        if enviado:
+            ejecutar(pid, {"patient_id": pid, "datos": datos})
+            st.rerun()
+        return
+
+    if et == "repregunta":
+        p = pedido(r)
+        reps = r.get("repreguntas", {}).get(p["campo"], 0)
+        st.warning(f"**Revisemos un dato.** {p['pregunta']}", icon="⚠️")
+        st.caption(f"Repregunta {reps + 1} de {MAX_REPREGUNTAS} para este dato. Mientras tanto, el flujo está "
+                   "**pausado**: el modelo todavía no se ejecutó.")
+        c1, c2 = st.columns([2, 3])
+        if p["sugerencia"] is not None:
+            if c1.button(f"Sí, es {str(p['sugerencia']).replace('.', ',')}", type="primary"):
+                ejecutar(pid, Command(resume="sí"))
+                st.rerun()
+        with c2.form("repregunta", clear_on_submit=True):
+            valor = st.text_input("Otro valor")
+            if st.form_submit_button("Enviar este valor") and valor.strip():
+                ejecutar(pid, Command(resume=valor))
+                st.rerun()
+        if c1.button("No lo sé"):
+            ejecutar(pid, Command(resume="no sé"))
+            st.rerun()
+        return
+
+    st.success("**Enviado al equipo médico.** Te van a llamar por tu nombre.", icon="✅")
+    st.caption("Esta pantalla no muestra resultados: son para el profesional. Pasá a la pantalla **Médico** "
+               "en la barra lateral para ver el resumen.")
+    for reg in r.get("registro_repreguntas", []):
+        if "resultado" in reg:
+            st.caption(f"• {reg['campo']}: {reg['resultado']}")
+        else:
+            st.caption(f"• Corregiste {reg['campo']}: «{reg['valor_original']}» → «{reg['nuevo_valor']}»")
+
+
+# ======================================================================
+# MÉDICO
+# ======================================================================
+def pantalla_medico():
+    p = paciente
+    st.header(f"{p['nombre']}  ·  {p['patient_id']}")
+    st.caption(f"{p['edad']} años · {'femenino' if p['sexo'] == 'F' else 'masculino'}")
+    et = etapa(pid)
+    if et in ("sin_enviar", "repregunta"):
+        st.info("Todavía no hay resumen: el paciente tiene que completar la preconsulta"
+                + (" y responder la repregunta pendiente." if et == "repregunta" else ".")
+                + " Andá a la pantalla **Paciente**.", icon="ℹ️")
+        return
+
+    res, ver, pred, hist = r["resumen"], r["verificacion"], r["prediccion"], r["historial"]
+
+    # --- Resumen ---
+    with st.container(border=True):
+        c1, c2 = st.columns([3, 2])
+        c1.subheader("Resumen para revisión")
+        c2.markdown(":gray-badge[Generado por LLM · no es un diagnóstico]")
+        st.html("".join(oracion(o) for o in res["oraciones"]))
+        st.markdown(":red[**Falta confirmar**]")
+        if res["falta_confirmar"]:
+            st.markdown("\n".join(f"- {f}" for f in res["falta_confirmar"]))
+        else:
+            st.caption("Nada.")
+
+        if ver["ok"]:
+            st.success(f"Pasó la verificación automática ({len(ver['chequeos'])} chequeos) "
+                       f"en el intento {r['intentos']}.", icon="✅")
+        else:
+            st.error(f"**No pasó la verificación automática** después de {r['intentos']} intentos. "
+                     "Revisalo con cuidado.", icon="⚠️")
+        with st.expander("Ver los chequeos de la verificación"):
+            for c in ver["chequeos"]:
+                st.markdown(f"{'✅' if c['ok'] else '❌'} {c['nombre']}" + (f" — {c['detalle']}" if c["detalle"] else ""))
+            for reg in r.get("registro_verificaciones", []):
+                if reg["fallas"]:
+                    st.caption(f"Intento {reg['intento']} rechazado: {'; '.join(reg['fallas'])}")
+
+        # --- Revisión del médico (la pausa final del flujo) ---
+        if et == "revision":
+            comentario = st.text_input("Comentario (opcional)")
+            cols = st.columns(3)
+            for col, (clave, desc) in zip(cols, DECISIONES_MEDICO.items()):
+                etiqueta = {"revisado": "Marcar como revisado", "editar": "Editar",
+                            "prediccion_incorrecta": "Predicción incorrecta"}[clave]
+                if col.button(etiqueta, type="primary" if clave == "revisado" else "secondary",
+                              width="stretch"):
+                    ejecutar(pid, Command(resume={"decision": clave, "comentario": comentario}))
+                    st.rerun()
+        else:
+            rev = r["revision"]
+            st.info(f"**{rev['descripcion']}**" + (f" · «{rev['comentario']}»" if rev["comentario"] else ""), icon="🩺")
+
+    # --- Evidencia: las tres fuentes ---
+    c1, c2, c3 = st.columns(3)
+    with c1.container(border=True):
+        st.html('<span class="fuente f-pac">● Paciente</span>')
+        d = r["datos"]
+        st.markdown(f"**Motivo:** {d['motivo']}\n\n**Síntomas:** {d['sintomas']}\n\n"
+                    f"**Crónicas:** {d['cronicas']}\n\n**Medicación:** {d['medicacion']}")
+        val = r["validacion"]["valores"]
+        signos = []
+        for campo, (etiqueta, unidad, *_) in NUMERICOS.items():
+            signos.append(f"{etiqueta}: " + (f"{val[campo]:g} {unidad}".replace(".", ",") if val[campo] is not None
+                                             else ":red[falta]"))
+        st.markdown("\n".join(f"- {s}" for s in signos))
+        for reg in r.get("registro_repreguntas", []):
+            if "resultado" in reg:
+                st.markdown(f":orange-badge[repregunta] {reg['campo']}: {reg['resultado']}")
+            else:
+                st.markdown(f":orange-badge[corregido] {reg['campo']}: «{reg['valor_original']}» → «{reg['nuevo_valor']}»")
+        for f in r["validacion"]["faltantes"]:
+            st.markdown(f":red-badge[falta] {f['etiqueta']}")
+
+    with c2.container(border=True):
+        st.html('<span class="fuente f-cla">● Clasificador</span>')
+        st.markdown(f"## {pred['probabilidad_texto']}")
+        st.markdown(":red-badge[Por encima del umbral]" if pred["sobre_umbral"] else ":green-badge[Por debajo del umbral]")
+        st.html(barra(pred["probabilidad"], pred["umbral"]))
+        if pred["variables_faltantes"]:
+            st.caption("Sin dato: " + ", ".join(pred["variables_faltantes"])
+                       + ". XGBoost las procesa por la rama de faltantes que aprendió al entrenar.")
+        m = metricas()
+        with st.expander("Desempeño del clasificador (test)"):
+            t = m["test"]
+            st.markdown(f"{m['modelo']} · test n = {m['n_test']}\n\n"
+                        f"- AUROC **{t['auroc']}**\n- Sensibilidad **{t['sensibilidad']}** · "
+                        f"Especificidad **{t['especificidad']}**\n- VPP **{t['vpp']}** · Brier **{t['brier']}**")
+            st.caption(f"Objetivo: {m['objetivo']}. Umbral elegido: {m['criterio_umbral']}.")
+
+    with c3.container(border=True):
+        st.html('<span class="fuente f-his">● Historial</span>')
+        citadas = {f for o in res["oraciones"] for f in o["fuentes"] if f.startswith("N-")}
+        por_id = {n["note_id"]: n for n in hist["recuperadas"]}
+        if citadas:
+            st.html("".join(tarjeta_nota(por_id[i]) for i in sorted(citadas) if i in por_id))
+        else:
+            st.html(f'<div class="nota"><small>Sin antecedentes relevantes en las {hist["indexadas"]} notas '
+                    f'de este paciente.</small></div>')
+        for dsc in res["notas_descartadas"]:
+            st.caption(f"El LLM descartó **{dsc['note_id']}**: {dsc['motivo']}")
+        st.caption(f"Búsqueda limitada a {pid}.")
+
+
+# ======================================================================
+# CÓMO SE GENERÓ
+# ======================================================================
+def dot_del_grafo() -> str:
+    g = grafo().get_graph()
+    lineas = ['digraph G { rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#EEF2F4", '
+              'fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];']
+    for e in g.edges:
+        estilo = ' [style=dashed]' if e.conditional else ""
+        lineas.append(f'"{e.source}" -> "{e.target}"{estilo};')
+    lineas.append('"repreguntar" [fillcolor="#F5E3B3"]; "revision_medico" [fillcolor="#F5E3B3"]; }')
+    return "\n".join(lineas)
+
+
+def pantalla_traza():
+    st.header("Cómo se generó el resumen")
+    st.write("El flujo es un **grafo de LangGraph**. Las flechas punteadas son decisiones (aristas condicionales); "
+             "los nodos amarillos son las **pausas** en las que interviene una persona.")
+    st.graphviz_chart(dot_del_grafo())
+    if etapa(pid) in ("sin_enviar", "repregunta"):
+        st.info("Completá la preconsulta del paciente para ver la traza de este caso.", icon="ℹ️")
+        return
+
+    st.subheader("1 · Validación y repreguntas")
+    regs = r.get("registro_repreguntas", [])
+    st.write(f"{len(regs)} repreguntas (máximo {MAX_REPREGUNTAS} por dato)." if regs else "No hizo falta repreguntar.")
+    for reg in regs:
+        st.json(reg, expanded=False)
+
+    st.subheader("2 · Clasificador")
+    st.json(r["prediccion"])
+
+    st.subheader("3 · Historial (RAG)")
+    h = r["historial"]
+    st.write(f"Búsqueda semántica en Chroma, filtrada por `patient_id = {pid}`: {h['indexadas']} notas indexadas, "
+             f"umbral de similitud {h['umbral']}.")
+    st.caption(f"Consulta: «{h['consulta']}»")
+    filas = ([{"nota": n["note_id"], "tipo": n["tipo"], "score": n["score"], "resultado": "superó el umbral"}
+              for n in h["recuperadas"]]
+             + [{"nota": n["note_id"], "tipo": n["tipo"], "score": n["score"], "resultado": "debajo del umbral"}
+                for n in h["descartadas"]])
+    st.dataframe(filas, hide_index=True, width="stretch")
+
+    st.subheader("4 · Resumen con el LLM")
+    with st.expander("Instrucciones fijas del LLM"):
+        st.code(INSTRUCCIONES, language=None, wrap_lines=True)
+    with st.expander("Entrada que recibió el LLM"):
+        st.json(armar_entrada(r))
+    with st.expander("Salida estructurada del LLM"):
+        st.json(r["resumen"])
+
+    st.subheader("5 · Verificación")
+    st.write(f"Intentos: {r['intentos']} de {MAX_INTENTOS}.")
+    for reg in r.get("registro_verificaciones", []):
+        st.markdown(f"- Intento {reg['intento']}: " + ("aprobado" if not reg["fallas"] else "rechazado — " + "; ".join(reg["fallas"])))
+
+    st.subheader("6 · Revisión del médico")
+    st.write(r["revision"]["descripcion"] if r.get("revision") else "Pendiente (pantalla Médico).")
+
+
+{"Paciente": pantalla_paciente, "Médico": pantalla_medico, "Cómo se generó": pantalla_traza}[pantalla]()
