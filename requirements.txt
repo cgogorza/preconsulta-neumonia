@@ -16,3 +16,5 @@ python-dotenv==1.2.3
 pydantic==2.14.4
 # Interfaz (paso 5)
 streamlit==1.68.0
+# Extensión: fairness (paso 7). SHAP se calcula con el propio XGBoost (TreeSHAP).
+fairlearn==0.15.0

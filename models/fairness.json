@@ -1,0 +1,162 @@
+{
+  "umbral": 0.2,
+  "n_test": 963,
+  "por_atributo": {
+    "sexo": {
+      "grupos": [
+        {
+          "grupo": "Femenino",
+          "n": 502,
+          "prevalencia": 0.277,
+          "sensibilidad": 0.835,
+          "falsos_negativos": 0.165,
+          "falsos_positivos": 0.264,
+          "vpp": 0.547,
+          "tasa_alertas": 0.422,
+          "probabilidad_media": 0.27,
+          "matriz": {
+            "tp": 116,
+            "fn": 23,
+            "fp": 96,
+            "tn": 267
+          }
+        },
+        {
+          "grupo": "Masculino",
+          "n": 461,
+          "prevalencia": 0.293,
+          "sensibilidad": 0.837,
+          "falsos_negativos": 0.163,
+          "falsos_positivos": 0.288,
+          "vpp": 0.546,
+          "tasa_alertas": 0.449,
+          "probabilidad_media": 0.29,
+          "matriz": {
+            "tp": 113,
+            "fn": 22,
+            "fp": 94,
+            "tn": 232
+          }
+        }
+      ],
+      "diferencia_sensibilidad": 0.003,
+      "diferencia_falsos_positivos": 0.024,
+      "diferencia_tasa_alertas": 0.027
+    },
+    "grupo_edad": {
+      "grupos": [
+        {
+          "grupo": "Menos de 40",
+          "n": 230,
+          "prevalencia": 0.183,
+          "sensibilidad": 0.524,
+          "falsos_negativos": 0.476,
+          "falsos_positivos": 0.309,
+          "vpp": 0.275,
+          "tasa_alertas": 0.348,
+          "probabilidad_media": 0.174,
+          "matriz": {
+            "tp": 22,
+            "fn": 20,
+            "fp": 58,
+            "tn": 130
+          }
+        },
+        {
+          "grupo": "40 a 64",
+          "n": 484,
+          "prevalencia": 0.287,
+          "sensibilidad": 0.871,
+          "falsos_negativos": 0.129,
+          "falsos_positivos": 0.238,
+          "vpp": 0.596,
+          "tasa_alertas": 0.419,
+          "probabilidad_media": 0.282,
+          "matriz": {
+            "tp": 121,
+            "fn": 18,
+            "fp": 82,
+            "tn": 263
+          }
+        },
+        {
+          "grupo": "65 o más",
+          "n": 249,
+          "prevalencia": 0.373,
+          "sensibilidad": 0.925,
+          "falsos_negativos": 0.075,
+          "falsos_positivos": 0.321,
+          "vpp": 0.632,
+          "tasa_alertas": 0.546,
+          "probabilidad_media": 0.372,
+          "matriz": {
+            "tp": 86,
+            "fn": 7,
+            "fp": 50,
+            "tn": 106
+          }
+        }
+      ],
+      "diferencia_sensibilidad": 0.401,
+      "diferencia_falsos_positivos": 0.083,
+      "diferencia_tasa_alertas": 0.198
+    }
+  },
+  "total": {
+    "sensibilidad": 0.836,
+    "falsos_positivos": 0.276,
+    "matriz": {
+      "tp": 229,
+      "fn": 45,
+      "fp": 190,
+      "tn": 499
+    }
+  },
+  "importancia_global": [
+    {
+      "feature": "spo2",
+      "etiqueta": "Saturación (SpO₂)",
+      "media_abs_shap": 0.689
+    },
+    {
+      "feature": "temp",
+      "etiqueta": "Temperatura",
+      "media_abs_shap": 0.62
+    },
+    {
+      "feature": "fr",
+      "etiqueta": "Frecuencia respiratoria",
+      "media_abs_shap": 0.567
+    },
+    {
+      "feature": "tos_prod",
+      "etiqueta": "Tos con flema",
+      "media_abs_shap": 0.479
+    },
+    {
+      "feature": "fc",
+      "etiqueta": "Frecuencia cardíaca",
+      "media_abs_shap": 0.393
+    },
+    {
+      "feature": "disnea",
+      "etiqueta": "Falta de aire",
+      "media_abs_shap": 0.333
+    },
+    {
+      "feature": "pleur",
+      "etiqueta": "Dolor al respirar",
+      "media_abs_shap": 0.273
+    },
+    {
+      "feature": "edad",
+      "etiqueta": "Edad",
+      "media_abs_shap": 0.153
+    },
+    {
+      "feature": "epoc",
+      "etiqueta": "EPOC",
+      "media_abs_shap": 0.018
+    }
+  ]
+}

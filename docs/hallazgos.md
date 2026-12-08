@@ -160,3 +160,31 @@ Se agregó un plan B: si el modo estricto falla, un intento por "tool calling".
 corridas citaron solo la bronquitis y no el asma (recall 0,67). En C5, la
 nota de la vacuna antineumocócica aplicada (N-2025-0201) nunca llega al LLM
 porque queda debajo del umbral del RAG (hallazgo 3).
+
+## Extensión: explicabilidad y fairness
+
+**23. El modelo es justo por sexo, pero no por edad.** Análisis con fairlearn
+(`MetricFrame`) sobre el test (`scripts/analizar_fairness.py`,
+`models/fairness.json`). Por sexo, la sensibilidad es 0,83 (F) y 0,84 (M):
+diferencia de 0,003. Por edad, la sensibilidad es 0,52 en menores de 40,
+0,87 entre 40 y 64 y 0,93 en 65 o más: diferencia de 0,40 (equal
+opportunity). En menores de 40, el 48 % de las neumonías no se detecta (20 de
+42) y solo el 28 % de las alertas son correctas (VPP). La probabilidad media
+por grupo coincide con la prevalencia (0,17 vs. 0,18 en menores de 40): el
+modelo no está descalibrado para los jóvenes, sino que discrimina peor. Es
+consecuencia del supuesto del dataset sintético (neumonía "atípica" en
+jóvenes). Mitigaciones posibles, con costos que decide el equipo médico: un
+umbral más bajo para menores de 40 o más datos de jóvenes con neumonía. El
+dataset no tiene etnia ni nivel socioeconómico: no se pueden evaluar.
+
+**24. SHAP explica con números el hallazgo 11.** Para el paciente B sin
+temperatura, el aporte SHAP de "Temperatura: sin dato" es +1,66 (log-odds),
+el mayor de todos, y lleva la probabilidad de 0,07 a 0,31. Con la temperatura
+corregida (37,6 °C), su aporte es −0,30.
+
+**25. La EPOC casi no pesa en el modelo.** Importancia global (promedio de
+|SHAP| en el test): saturación 0,69, temperatura 0,62, frecuencia
+respiratoria 0,57, ..., EPOC 0,02. En el generador, la EPOC sube el riesgo y
+baja la saturación: el modelo usa la saturación, que ya lleva esa
+información. Es un ejemplo de por qué SHAP muestra qué usa el modelo, no qué
+causa la enfermedad.

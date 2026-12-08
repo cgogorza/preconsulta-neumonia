@@ -8,6 +8,7 @@ Pantallas (siguen el prototipo de la cátedra):
   - Paciente:  completa la preconsulta y responde las repreguntas.
   - Médico:    revisa el resumen, su evidencia y lo marca como revisado.
   - Cómo se generó: la traza del flujo (entradas, verificación, reintentos).
+  - Explicabilidad: SHAP de la predicción, "¿qué cambiaría?" y fairness (extensión).
 
 Uso:  streamlit run app.py      (en Windows: py -m streamlit run app.py)
 """
@@ -24,8 +25,10 @@ sys.path.insert(0, str(ROOT))
 from langgraph.types import Command  # noqa: E402
 
 from src.agente import DECISIONES_MEDICO, MAX_INTENTOS, MAX_REPREGUNTAS, cargar_pacientes, construir_grafo  # noqa: E402
+from src.explicacion import explicar  # noqa: E402
+from src.modelo import predecir  # noqa: E402
 from src.resumen import INSTRUCCIONES, armar_entrada  # noqa: E402
-from src.validacion import NUMERICOS, SI_NO  # noqa: E402
+from src.validacion import NUMERICOS, SI_NO, validar_preconsulta  # noqa: E402
 
 st.set_page_config(page_title="Preconsulta · neumonía", page_icon="🩺", layout="wide")
 
@@ -43,6 +46,12 @@ st.html("""<style>
 .nota{border:1px solid #DCE2E6;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px}
 .nota b{color:#1B7A6A;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:500}
 .nota small{color:#5E6B76}
+.wf{display:grid;grid-template-columns:220px 1fr 64px;gap:6px 12px;align-items:center;font-size:14px}
+.wf small{display:block;color:#5E6B76;font-size:12px}
+.wf .pista{position:relative;height:14px}
+.wf .pista::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid #C9D1D7}
+.wf .pista i{position:absolute;top:1px;height:12px;border-radius:2px}
+.wf .v{font:13px ui-monospace,Menlo,Consolas,monospace;text-align:right}
 </style>""")
 
 ETIQUETA_SI_NO = ["sí", "no", "no sé"]
@@ -59,6 +68,12 @@ def grafo():
 @st.cache_data
 def metricas():
     return json.loads((ROOT / "models" / "metricas.json").read_text(encoding="utf-8"))
+
+
+@st.cache_data
+def fairness():
+    archivo = ROOT / "models" / "fairness.json"
+    return json.loads(archivo.read_text(encoding="utf-8")) if archivo.exists() else None
 
 
 PACIENTES = cargar_pacientes()
@@ -130,7 +145,7 @@ with st.sidebar:
     pid = st.selectbox("Paciente", list(PACIENTES),
                        format_func=lambda k: f"{PACIENTES[k]['nombre']} ({k})")
     st.caption(PACIENTES[pid]["descripcion"])
-    pantalla = st.radio("Pantalla", ["Paciente", "Médico", "Cómo se generó"])
+    pantalla = st.radio("Pantalla", ["Paciente", "Médico", "Cómo se generó", "Explicabilidad"])
     st.divider()
     st.markdown("**Para probar**")
     st.caption("✅ Caso exitoso: **Paciente simulada A**, enviar el formulario tal cual.\n\n"
@@ -384,4 +399,154 @@ def pantalla_traza():
     st.write(r["revision"]["descripcion"] if r.get("revision") else "Pendiente (pantalla Médico).")
 
 
-{"Paciente": pantalla_paciente, "Médico": pantalla_medico, "Cómo se generó": pantalla_traza}[pantalla]()
+# ======================================================================
+# EXPLICABILIDAD (extensión)
+# ======================================================================
+SUBE, BAJA = "#B4442E", "#2A6FB0"
+
+
+def barras_shap(aportes: list) -> str:
+    tope = max(0.3, *(abs(a["aporte"]) for a in aportes))
+    filas = []
+    for a in aportes:
+        color, lado = (SUBE, "left") if a["aporte"] >= 0 else (BAJA, "right")
+        ancho = abs(a["aporte"]) / tope * 48
+        nota = " · faltante" if a["faltante"] else ""
+        filas.append(f'<span>{a["etiqueta"]}<small>{a["valor"]}{nota}</small></span>'
+                     f'<span class="pista"><i style="{lado}:50%;width:{ancho:.1f}%;background:{color}"></i></span>'
+                     f'<span class="v" style="color:{color}">{a["aporte"]:+.2f}</span>')
+    return f'<div class="wf">{"".join(filas)}</div>'
+
+
+def valores_del_paciente() -> tuple[dict, str]:
+    """Los valores con los que se explica: los del flujo, si ya corrió; si no, los declarados."""
+    if r and r.get("validacion") and not r["validacion"]["errores"]:
+        return r["validacion"]["valores"], "los datos validados de la preconsulta de este paciente"
+    v = validar_preconsulta(paciente["preconsulta"], paciente["edad"])
+    if v["errores"]:
+        # Caso B: el dato inválido queda como faltante hasta que el paciente lo corrija.
+        for e in v["errores"]:
+            v["valores"][e["campo"]] = None
+        return v["valores"], ("los datos declarados (todavía sin corregir: "
+                              + ", ".join(e["campo"] for e in v["errores"]) + " se toma como faltante)")
+    return v["valores"], "los datos declarados en la preconsulta de demostración"
+
+
+def pantalla_explica():
+    st.header("Explicabilidad y fairness")
+    st.caption("Extensión del TP: explicar una predicción individual, comparar errores entre subgrupos y analizar fairness.")
+    t1, t2, t3 = st.tabs(["Por qué dio esta probabilidad", "¿Qué cambiaría?", "Errores y fairness"])
+
+    valores, origen = valores_del_paciente()
+
+    with t1:
+        e = explicar(valores)
+        st.subheader(f"{paciente['nombre']}: probabilidad {str(e['probabilidad']).replace('.', ',')}")
+        st.write(f"Aporte de cada variable (**valores SHAP**, calculados con TreeSHAP) desde el promedio del modelo, "
+                 f"**{str(e['base_probabilidad']).replace('.', ',')}**. Se usan {origen}.")
+        st.html(f'<p style="font-size:13px;color:#5E6B76">'
+                f'<span style="color:{SUBE}">■</span> sube la probabilidad · '
+                f'<span style="color:{BAJA}">■</span> la baja</p>' + barras_shap(e["aportes"]))
+        st.caption(f"Los aportes están en log-odds, la escala interna del modelo: valor base ({e['base_logodds']:+.2f}) "
+                   f"+ suma de los aportes = {e['logodds']:+.2f} → probabilidad {e['probabilidad']}.")
+        faltan = [a["etiqueta"] for a in e["aportes"] if a["faltante"]]
+        if faltan:
+            st.warning(f"**Variables sin dato: {', '.join(faltan)}.** XGBoost las manda por la rama de faltantes que "
+                       "aprendió al entrenar; su aporte **no equivale a un valor normal**. En el entrenamiento, la "
+                       "temperatura nunca faltaba, así que su aporte cuando falta es arbitrario (hallazgo 11).", icon="⚠️")
+        f = fairness()
+        if f:
+            with st.expander("Importancia global: qué variables pesan más en todo el test"):
+                st.bar_chart({i["etiqueta"]: i["media_abs_shap"] for i in f["importancia_global"]},
+                             horizontal=True, x_label="promedio de |aporte SHAP|")
+
+    with t2:
+        st.write("Mové los valores y mirá cómo responde el clasificador. Sirve para ver **cuánto depende la "
+                 "predicción de una medición casera**.")
+        original = predecir(valores)
+        clave = f"sim_{pid}"
+        if st.button("Volver a los valores del paciente"):
+            for k in list(ss.keys()):
+                if k.startswith(clave):
+                    del ss[k]
+        c1, c2 = st.columns([3, 2])
+        sim = {"edad": valores["edad"]}
+        with c1:
+            rangos = {"temp": (35.0, 41.0, 0.1), "spo2": (80, 100, 1), "fr": (10, 40, 1), "fc": (50, 140, 1)}
+            for campo, (etiqueta, unidad, *_) in NUMERICOS.items():
+                lo, hi, paso = rangos[campo]
+                actual = valores.get(campo)
+                a, b = st.columns([4, 1])
+                falta = b.checkbox("sin dato", value=actual is None, key=f"{clave}_{campo}_nd")
+                inicial = (actual if actual is not None else (lo + hi) / 2)
+                inicial = type(lo)(min(max(inicial, lo), hi))
+                v = a.slider(f"{etiqueta} ({unidad})", lo, hi, inicial, paso, key=f"{clave}_{campo}", disabled=falta,
+                             format="%.1f" if campo == "temp" else "%d")
+                sim[campo] = None if falta else v
+            cols = st.columns(4)
+            for col, (campo, etiqueta) in zip(cols, SI_NO.items()):
+                sim[campo] = int(col.toggle(etiqueta, value=bool(valores.get(campo)), key=f"{clave}_{campo}"))
+        nuevo = predecir(sim)
+        with c2.container(border=True):
+            st.markdown("**Probabilidad de neumonía**")
+            st.markdown(f"## {nuevo['probabilidad_texto']}")
+            st.html(barra(nuevo["probabilidad"], nuevo["umbral"]))
+            d = nuevo["probabilidad"] - original["probabilidad"]
+            st.caption("Igual que el paciente." if abs(d) < 0.005 else
+                       f"{d:+.2f} respecto del paciente ({original['probabilidad_texto']}).".replace(".", ","))
+            if nuevo["sobre_umbral"] != original["sobre_umbral"]:
+                st.warning("Con estos valores, la predicción **cruza el umbral**.", icon="↔️")
+            st.caption("Con árboles, la respuesta cambia a saltos: mover un valor un poco puede no cambiar nada, "
+                       "y cruzar un corte del árbol puede cambiar mucho.")
+        with st.expander("Aportes SHAP con los valores simulados"):
+            st.html(barras_shap(explicar(sim)["aportes"]))
+
+    with t3:
+        f = fairness()
+        if not f:
+            st.info("Falta generar el análisis: corré `python scripts/analizar_fairness.py`.", icon="ℹ️")
+            return
+        st.write(f"Errores en el conjunto de **test** (n = {f['n_test']}, umbral {str(f['umbral']).replace('.', ',')}), "
+                 "por subgrupo. Métricas calculadas con **fairlearn** (`MetricFrame`).")
+        atributo = st.radio("Comparar por", ["grupo_edad", "sexo"], horizontal=True,
+                            format_func=lambda a: {"grupo_edad": "Grupo de edad", "sexo": "Sexo"}[a])
+        d = f["por_atributo"][atributo]
+        tabla = [{"Grupo": g["grupo"], "n": g["n"], "Prevalencia": g["prevalencia"],
+                  "Sensibilidad": g["sensibilidad"], "Falsos negativos": g["falsos_negativos"],
+                  "Falsos positivos": g["falsos_positivos"], "VPP": g["vpp"],
+                  "Tasa de alertas": g["tasa_alertas"], "Prob. media": g["probabilidad_media"]}
+                 for g in d["grupos"]]
+        st.dataframe(tabla, hide_index=True, width="stretch")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Diferencia de sensibilidad", d["diferencia_sensibilidad"],
+                  help="Equal opportunity: diferencia máxima entre grupos. 0 = todos los grupos igual.")
+        c2.metric("Diferencia de falsos positivos", d["diferencia_falsos_positivos"])
+        c3.metric("Diferencia de tasa de alertas", d["diferencia_tasa_alertas"],
+                  help="Demographic parity. Acá se espera que difiera: la prevalencia real difiere entre grupos.")
+
+        grupo = st.selectbox("Matriz de confusión del grupo", [g["grupo"] for g in d["grupos"]])
+        mz = next(g for g in d["grupos"] if g["grupo"] == grupo)["matriz"]
+        st.dataframe([{"": "Tuvo neumonía", "Predice neumonía": f"{mz['tp']} (verdaderos positivos)",
+                       "Predice no": f"{mz['fn']} (falsos negativos)"},
+                      {"": "No tuvo", "Predice neumonía": f"{mz['fp']} (falsos positivos)",
+                       "Predice no": f"{mz['tn']} (verdaderos negativos)"}], hide_index=True, width="stretch")
+
+        edad = {g["grupo"]: g for g in f["por_atributo"]["grupo_edad"]["grupos"]}
+        sexo = f["por_atributo"]["sexo"]
+        j, v = edad["Menos de 40"], edad["65 o más"]
+        st.subheader("Hallazgos")
+        st.markdown(
+            f"- **Menores de 40: se pierden muchas más neumonías.** Falsos negativos {j['falsos_negativos']:.0%} "
+            f"contra {v['falsos_negativos']:.0%} en mayores de 65. Además, solo el {j['vpp']:.0%} de sus alertas son "
+            "correctas.\n"
+            f"- **Por sexo, la diferencia es mínima** (sensibilidad: diferencia de {sexo['diferencia_sensibilidad']}).\n"
+            "- **Por qué:** el dataset sintético supone que en los jóvenes la neumonía es más leve («atípica»), "
+            "con signos parecidos a los de un cuadro sin neumonía. Es un supuesto del generador, documentado: "
+            "con datos reales habría que verificarlo.\n"
+            "- **Qué se podría hacer:** un umbral más bajo para menores de 40 (más radiografías, menos neumonías "
+            "perdidas), o más datos de jóvenes con neumonía. Cualquiera de las dos tiene costos que decide el equipo médico.\n"
+            "- **Límite del análisis:** el dataset no tiene etnia ni nivel socioeconómico, así que no se pueden evaluar.")
+
+
+{"Paciente": pantalla_paciente, "Médico": pantalla_medico, "Cómo se generó": pantalla_traza,
+ "Explicabilidad": pantalla_explica}[pantalla]()
