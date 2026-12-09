@@ -71,6 +71,9 @@ aparece `OSError: [WinError 126] ... shm.dll`, instalarlo y reiniciar la termina
 
 ## Instalación:
 
+Los comandos usan `python`. **En Windows**, si `python` o `pip` no se reconocen, usar `py` y `py -m pip`
+(pasa cuando Python se instaló sin la opción «Add python.exe to PATH»).
+
 ### 1. Clonar el repositorio
 
 ```bash
@@ -265,6 +268,7 @@ preconsulta-neumonia/
 
 | Síntoma | Solución |
 |---|---|
+| `python` o `pip` no se reconoce (Windows) | Usar `py` y `py -m pip`. Pasa cuando Python se instaló sin «Add python.exe to PATH». |
 | `OSError: [WinError 126] ... shm.dll` al indexar | Instalar el Microsoft Visual C++ Redistributable (ver Requisitos). |
 | `Falta GROQ_API_KEY` | Crear el archivo `.env` en la raíz del proyecto (paso 3). |
 | `model_not_found` de Groq | El modelo no está habilitado en la cuenta: `python scripts/listar_modelos_groq.py` y elegir otro en el `.env`. |
