@@ -1,6 +1,8 @@
-# Preconsulta · neumonía
+# Trabajo Práctico: Aplicaciones con agentes, LLMs y RAG
 
-Trabajo práctico grupal del Módulo 6, **Tema 1: asistente de preconsulta médica**.
+Diplomatura Universitaria en Inteligencia Artificial · Módulo 6 
+
+**Tema 1: asistente de preconsulta médica**.
 
 Un agente recopila y valida los datos que declara el paciente antes de la consulta, ejecuta un
 clasificador de neumonía (XGBoost), busca antecedentes en su historial clínico (RAG con Chroma) y
