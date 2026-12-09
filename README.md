@@ -10,7 +10,7 @@ genera un **resumen para que el médico lo revise**, separando lo que dice el pa
 el clasificador y lo que surge del historial, con cada nota citada y la lista de datos que faltan.
 
 > **Integrantes del Grupo:**
-> Claudia Gogorza 
+> Claudia Gogorza - 
 > Fabrizio Leali
 
 A continuación se desarrollan una serie de puntos explicando los principales puntos acerca de la construcción
