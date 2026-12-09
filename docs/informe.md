@@ -2,7 +2,7 @@
 
 **Trabajo práctico grupal · Módulo 6 · Tema 1**
 
-**Integrantes:** _completar_
+**Integrantes:** Claudia Gogorza - Fabrizio Leali
 
 **Repositorio:** https://github.com/cgogorza/preconsulta-neumonia (instalación y uso en el `README.md`)
 
