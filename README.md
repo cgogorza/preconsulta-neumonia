@@ -60,7 +60,7 @@ flowchart LR
 
 | Servicio | Para qué | Cómo obtenerlo |
 |---|---|---|
-| **Groq** (API) | El LLM que escribe el resumen y el juez del benchmark | Abrimos una cuenta gratuita en [console.groq.com](https://console.groq.com) → *API Keys* → *Create API Key*. No pide tarjeta. |
+| **Groq** (API) | El LLM que escribe el resumen y el juez del benchmark | Abrimos una cuenta gratuita en [console.groq.com](https://console.groq.com) → *API Keys* → *Create API Key*.|
 | **Hugging Face** | Modelo de embeddings `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (~470 MB) | Se descarga solo la primera vez que se indexan las notas. No abrimos ninguna cuenta. |
 
 **Solo en Windows:** PyTorch (lo usa el modelo de embeddings) necesita el
