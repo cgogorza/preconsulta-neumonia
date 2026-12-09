@@ -255,8 +255,7 @@ paciente). Además, consideramos que esa oración entera sobra en el resumen.
 medición casera y muestra **para quién se equivoca más**. Está en la pantalla «Explicabilidad» de la interfaz.
 
 **Explicación individual (SHAP).** Se usa TreeSHAP, calculado por el propio XGBoost (`pred_contribs`).
-Da el mismo resultado que la librería `shap` sin agregarla como dependencia (requiere `numba`, que falla con
-versiones nuevas de Python en Windows). **Cómo se verificó:** el valor base más la suma de los aportes
+ **Cómo se verificó:** el valor base más la suma de los aportes
 reproduce exactamente la probabilidad del modelo (por ejemplo, 0,9984 en la paciente A).
 
 **Errores por subgrupo y fairness.** Con `MetricFrame` de fairlearn sobre el test:
