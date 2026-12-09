@@ -119,8 +119,7 @@ historial se guarda en Chroma, que es una base vectorial.
 - **Umbral 0,20, elegido con datos de train** (predicciones *out-of-fold*): el más alto con sensibilidad
   ≥ 0,85. En una preconsulta, el error caro es no detectar una neumonía; una alerta de más cuesta una
   radiografía.
-- **Guardado en el formato JSON de XGBoost**: el formato *pickle* no se pudo leer en Windows.
-
+- **Guardado en el formato JSON de XGBoost**.
 | Métrica (test, umbral 0,20) | Valor |
 |---|---|
 | AUROC | **0,885** (baseline: 0,885) |
