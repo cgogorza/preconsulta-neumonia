@@ -34,7 +34,7 @@ cada preconsulta vive en memoria mientras la aplicación está abierta).
 
 ## 3. Fuentes de datos
 
-Todos los datos son **simulados**. No hay datos reales de pacientes.
+Se realizó la simulación de una serie de datos
 
 **Dataset para el clasificador** (`data/consultas_sinteticas.csv`, generado con `scripts/generar_datos.py`,
 semilla fija): 4.812 consultas de adultos por tos o fiebre; prevalencia de neumonía 28 %.
