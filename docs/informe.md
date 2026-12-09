@@ -10,9 +10,8 @@
 
 ## 1. Problema y usuarios
 
-Antes de una consulta ambulatoria por tos o fiebre, el médico suele empezar de cero: pregunta los
-síntomas, busca a mano en la historia clínica y recién después decide. Este proyecto es una **prueba de
-concepto** de un asistente que llega a esa consulta con el trabajo previo hecho.
+Antes de una consulta ambulatoria por tos o fiebre, el médico suele empezar de cero. El protocolo usual sería preguntar los
+síntomas, buscar a mano en la historia clínica y recién después llevar a cabo la toma de decisiones. Este proyecto es una **prueba de concepto** de un asistente que llega a esa consulta con el trabajo previo hecho, como una manera de colaborar con la tarea del médico.
 
 | Usuario | Qué hace con el sistema |
 |---|---|
