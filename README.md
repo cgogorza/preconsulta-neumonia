@@ -2,17 +2,19 @@
 
 Diplomatura Universitaria en Inteligencia Artificial · Módulo 6 
 
-**Tema 1: asistente de preconsulta médica**.
+**Tema 1 · Asistente para preparar una consulta médica**.
 
 Un agente recopila y valida los datos que declara el paciente antes de la consulta, ejecuta un
 clasificador de neumonía (XGBoost), busca antecedentes en su historial clínico (RAG con Chroma) y
 genera un **resumen para que el médico lo revise**, separando lo que dice el paciente, lo que estima
 el clasificador y lo que surge del historial, con cada nota citada y la lista de datos que faltan.
 
-> **Prototipo académico.** Todos los datos y las historias clínicas son **simulados**. El sistema no
-> diagnostica ni reemplaza el criterio médico: el resumen siempre lo revisa un profesional.
+> **Integrantes del Grupo:**
+> Claudia Gogorza 
+> Fabrizio Leali
 
----
+A continuación se desarrollan una serie de puntos explicando los principales puntos acerca de la construcción
+del trabajo y los ítems destacados de su funcionamiento.
 
 ## Cómo funciona
 
@@ -49,7 +51,7 @@ flowchart LR
 
 | Requisito | Detalle |
 |---|---|
-| **Python** | 3.11 o superior. Probado con **3.13** (Linux) y **3.14** (Windows). |
+| **Python** | 3.11 o superior. Probado con **3.14** (Windows). |
 | **Bibliotecas** | Versiones fijas en `requirements.txt`. |
 | **Git** | Para clonar el repositorio. |
 | **Conexión a internet** | Para las llamadas a Groq y para descargar el modelo de embeddings la primera vez. |
@@ -58,18 +60,16 @@ flowchart LR
 
 | Servicio | Para qué | Cómo obtenerlo |
 |---|---|---|
-| **Groq** (API) | El LLM que escribe el resumen y el juez del benchmark | Cuenta gratuita en [console.groq.com](https://console.groq.com) → *API Keys* → *Create API Key*. No pide tarjeta. |
-| **Hugging Face** | Modelo de embeddings `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (~470 MB) | Se descarga solo la primera vez que se indexan las notas. No hace falta cuenta. |
+| **Groq** (API) | El LLM que escribe el resumen y el juez del benchmark | Abrimos una cuenta gratuita en [console.groq.com](https://console.groq.com) → *API Keys* → *Create API Key*. No pide tarjeta. |
+| **Hugging Face** | Modelo de embeddings `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (~470 MB) | Se descarga solo la primera vez que se indexan las notas. No abrimos ninguna cuenta. |
 
 **Solo en Windows:** PyTorch (lo usa el modelo de embeddings) necesita el
 [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). Si al indexar
-aparece `OSError: [WinError 126] ... shm.dll`, instalarlo y reiniciar la terminal.
+aparece `OSError: [WinError 126] ... shm.dll`, instalarlo y reiniciar la terminal (lo tuvimos que hacer porque no lo teníamos).
 
 ---
 
-## Instalación: desde una copia limpia hasta el primer caso
-
-Los comandos usan `python`. **En Windows**, reemplazar `python` por `py` (y `pip` por `py -m pip`).
+## Instalación:
 
 ### 1. Clonar el repositorio
 
@@ -107,7 +107,7 @@ El archivo `.env` **no se sube al repositorio** (está en `.gitignore`). Otras o
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Modelo que escribe el resumen |
 | `JUDGE_MODEL` | `openai/gpt-oss-20b` | Modelo juez del benchmark |
 
-Para ver qué modelos habilita tu cuenta: `python scripts/listar_modelos_groq.py`.
+Esto lo hicimos para ver qué modelos habilita nuestra cuenta: `python scripts/listar_modelos_groq.py`.
 
 ### 4. Construir el índice RAG
 
@@ -135,7 +135,7 @@ Iniciar la interfaz:
 python -m streamlit run app.py
 ```
 
-Se abre el navegador en **http://localhost:8501** (si no se abre, copiar esa dirección).
+Se abre el navegador en **http://localhost:8501** (si no se abre, copiar esa dirección, siempre se abrió ok).
 La primera vez, Streamlit pide un email en la terminal: dejarlo vacío y apretar Enter.
 Para cerrar la aplicación: **Ctrl + C** en la terminal.
 
@@ -261,11 +261,10 @@ preconsulta-neumonia/
 
 ---
 
-## Problemas frecuentes
+## Problemas frecuentes: acá dejamos constancia de los conflictos con los que nos enfrentamos
 
 | Síntoma | Solución |
 |---|---|
-| `python` o `pip` no se reconoce (Windows) | Usar `py` y `py -m pip`. |
 | `OSError: [WinError 126] ... shm.dll` al indexar | Instalar el Microsoft Visual C++ Redistributable (ver Requisitos). |
 | `Falta GROQ_API_KEY` | Crear el archivo `.env` en la raíz del proyecto (paso 3). |
 | `model_not_found` de Groq | El modelo no está habilitado en la cuenta: `python scripts/listar_modelos_groq.py` y elegir otro en el `.env`. |
