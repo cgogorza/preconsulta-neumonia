@@ -13,7 +13,7 @@ el clasificador y lo que surge del historial, con cada nota citada y la lista de
 > Claudia Gogorza - 
 > Fabrizio Leali
 
-A continuación se desarrollan una serie de puntos explicando los principales puntos acerca de la construcción
+A continuación se desarrollan los principales puntos acerca de la construcción
 del trabajo y los ítems destacados de su funcionamiento.
 
 ## Cómo funciona
