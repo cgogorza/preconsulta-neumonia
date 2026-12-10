@@ -292,6 +292,9 @@ El registro completo está en `docs/hallazgos.md`. Los más importantes:
 
 - **Datos sintéticos.** Las métricas no anticipan el desempeño con pacientes reales, y el resultado de
   fairness por edad depende de un supuesto del generador.
+- **La sensibilidad objetivo de 0,85 es una decisión de diseño.** De ella sale el umbral de 0,20. En un uso
+  real debería definirla el equipo médico, según el costo de perder una neumonía frente al de las
+  radiografías de más.
 - **Pocos casos de evaluación.** 5 casos × 3 corridas, sobre 4 pacientes de demostración y 19 notas. Alcanza
   para una prueba de concepto, no para estimar tasas de error.
 - **Variabilidad del LLM**, aun con temperatura 0: el mismo caso puede aprobar o no según la corrida.
