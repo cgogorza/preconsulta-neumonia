@@ -97,6 +97,12 @@ se conocen de antemano, y en un contexto médico importa que el recorrido sea **
 Cada preconsulta sigue el mismo camino, y la pantalla «Cómo se generó» de la interfaz muestra la traza
 completa.
 
+Por la misma razón, el clasificador y la búsqueda en el historial funcionan como **herramientas que se
+ejecutan en pasos fijos**, y no como *tools* que el LLM elige cuándo llamar. Ante una sospecha de neumonía,
+el médico necesita siempre la probabilidad y los antecedentes: dejar esa elección en manos del LLM agregaría
+variabilidad (podría omitir una herramienta en una corrida y no en otra) sin aportar nada. El LLM sí decide
+donde aporta, que es al elegir qué notas son pertinentes y descartar el resto con un motivo.
+
 ### 4.3 Qué hace cada framework
 
 | Framework | Rol en el proyecto |
